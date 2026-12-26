@@ -1045,10 +1045,10 @@
       const labelSuffix = weeklyStatMode === 'cum' ? ' (מצטבר 7 ימים)' : ` (ממוצע מתוך ${activeDays || 1} ימים פעילים)`;
       document.getElementById('weekly-stats-summary').innerHTML =
         barRow('קלוריות' + labelSuffix, aCal, tCal, 'bg-blue-600') +
-        barRow('חלבון (ג')', aP, tP, 'bg-indigo-600') +
-        barRow('פחמימה (ג')', aC, tC, 'bg-sky-500') +
-        barRow('שומן (ג')', aF, tF, 'bg-amber-500') +
-        barRow('סיבים (ג')', aFib, tFib, 'bg-emerald-500');
+        barRow("חלבון (ג')", aP, tP, 'bg-indigo-600') +
+        barRow("פחמימה (ג')", aC, tC, 'bg-sky-500') +
+        barRow("שומן (ג')", aF, tF, 'bg-amber-500') +
+        barRow("סיבים (ג')", aFib, tFib, 'bg-emerald-500');
 
       document.getElementById('weekly-daily-breakdown').innerHTML = rows.slice().reverse().map(r => {
         const diff = r.cal - g.cal;
@@ -1072,8 +1072,7 @@
         if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
         alert('המפתח תקין ועובד עם gemini-3.8-flash! ✅');
       } catch (e) {
-        alert('המפתח לא עבר בדיקה:
-' + (e.message || 'שגיאה לא ידועה'));
+        alert('המפתח לא עבר בדיקה:\n' + (e.message || 'שגיאה לא ידועה'));
       }
     }
 
