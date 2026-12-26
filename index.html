@@ -190,6 +190,24 @@
         <div id="weight-chart" class="h-32 flex items-end justify-around gap-1 bg-slate-50 rounded-2xl p-3 border border-slate-100"></div>
       </section>
 
+      <!-- Weekly Target vs Actual (Cumulative & Non-Cumulative) -->
+      <section class="pro-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-900 text-sm">יעד מול ביצוע (7 ימים אחרונים)</h2>
+          <div class="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+            <button type="button" id="stat-mode-cum" onclick="setWeeklyStatMode('cum')" class="px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">מצטבר</button>
+            <button type="button" id="stat-mode-avg" onclick="setWeeklyStatMode('avg')" class="px-2 py-1 rounded-md text-slate-500 transition">ממוצע יומי</button>
+          </div>
+        </div>
+        <div id="weekly-stats-summary" class="space-y-2.5 text-xs"></div>
+      </section>
+
+      <!-- Daily Breakdown (Non-cumulative per day) -->
+      <section class="pro-card rounded-3xl p-4 space-y-3">
+        <h2 class="font-bold text-slate-900 text-sm">פירוט יומי לא מצטבר (7 ימים אחרונים)</h2>
+        <div id="weekly-daily-breakdown" class="space-y-2 text-xs"></div>
+      </section>
+
       <section class="pro-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-slate-900 text-sm">היסטוריית ימים</h2>
@@ -199,10 +217,10 @@
       </section>
     </div>
 
-    <!-- TAB: PROFILE & GOALS -->
+    <!-- TAB: PROFILE & GOALS (User Profile Only) -->
     <div id="tab-profile" class="hidden space-y-3.5">
       <section class="pro-card rounded-3xl p-4 space-y-3">
-        <h2 class="font-bold text-slate-900 text-sm">פרופיל, מדדים ורמת פעילות</h2>
+        <h2 class="font-bold text-slate-900 text-sm">פרופיל משתמש, מדדים ורמת פעילות</h2>
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           <div><label class="block font-bold text-slate-600 mb-1">שם</label><input type="text" id="prof-name" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white"></div>
           <div><label class="block font-bold text-slate-600 mb-1">מין</label><select id="prof-gender" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white"><option value="male">זכר</option><option value="female">נקבה</option></select></div>
@@ -232,51 +250,65 @@
           </div>
         </div>
 
-        <!-- Gemini AI API Key Settings -->
-        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
-          <h3 class="font-bold text-indigo-700 flex items-center gap-1">✨ הגדרות ניתוח חופשי ותמונות (Gemini AI)</h3>
-          <p class="text-[11px] text-slate-500">אופציונלי: לכל משתמש מפתח Gemini API אישי שנשמר רק בפרופיל שלו במכשיר.</p>
-          <input type="password" id="prof-gemini-key" placeholder="הדבק מפתח AIza..." class="w-full rounded-xl border border-indigo-200 px-3 py-2 bg-indigo-50/30 text-left" dir="ltr">
-          <div class="flex gap-2">
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2 rounded-xl active:scale-95 transition">🔑 קבל מפתח בגוגל</a>
-            <button type="button" onclick="testGeminiKey()" id="test-key-btn" class="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl active:scale-95 transition">🔍 בדוק מפתח</button>
-          </div>
-        </div>
-
         <div class="flex gap-2 pt-1">
           <button onclick="autoCalcGoals()" class="flex-1 bg-slate-100 text-slate-800 font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">חשב אוטומטית</button>
-          <button onclick="saveProfile()" class="flex-1 bg-blue-600 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">שמור הגדרות</button>
+          <button onclick="saveProfile()" class="flex-1 bg-blue-600 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">שמור פרופיל</button>
         </div>
+      </section>
+    </div>
 
-        <!-- Local Backup & Restore -->
-        <div class="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
-          <h3 class="font-bold text-slate-800 flex items-center gap-1">💾 גיבוי ושחזור מקומי בטלפון</h3>
-          <p class="text-[11px] text-slate-500">שמור את כל המשתמשים, היומנים, ההיסטוריה והיעדים לקובץ JSON אישי במכשיר שלך, או שחזר מגיבוי קיים במעבר לטלפון או לדפדפן אחר.</p>
+    <!-- TAB: APP SETTINGS (AI API, Backup & Shortcuts) -->
+    <div id="tab-settings" class="hidden space-y-3.5">
+      <section class="pro-card rounded-3xl p-4 space-y-3 text-xs">
+        <h2 class="font-bold text-indigo-700 text-sm flex items-center gap-1">✨ הגדרות Gemini AI (מפתח אישי)</h2>
+        <p class="text-[11px] text-slate-500">לכל משתמש מפתח Gemini API אישי שנשמר רק בפרופיל שלו במכשיר (מודל <span class="font-mono">gemini-3.8-flash</span>).</p>
+        <input type="password" id="prof-gemini-key" placeholder="הדבק מפתח AIza..." class="w-full rounded-xl border border-indigo-200 px-3 py-2 bg-indigo-50/30 text-left" dir="ltr">
+        <div class="flex gap-2">
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2 rounded-xl active:scale-95 transition">🔑 קבל מפתח בגוגל</a>
+          <button type="button" onclick="pasteGeminiKeyFromClipboard()" class="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl active:scale-95 transition">📋 הדבק מהלוח</button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="testGeminiKey()" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl active:scale-95 transition">🧪 בדוק מפתח</button>
+          <button type="button" onclick="saveAppSettings()" class="flex-1 bg-blue-600 text-white font-bold py-2.5 rounded-xl active:scale-95 transition">שמור מפתח</button>
+        </div>
+      </section>
 
-          <!-- Auto Backup Toggle -->
-          <label class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
-            <div>
-              <div class="font-bold text-slate-800">גיבוי אוטומטי כל שבועיים</div>
-              <div class="text-[10px] text-slate-500" id="last-backup-label">טרם בוצע גיבוי</div>
-            </div>
-            <input type="checkbox" id="auto-backup-toggle" onchange="toggleAutoBackup(this.checked)" class="w-5 h-5 accent-blue-600 rounded">
-          </label>
-
-          <div class="flex gap-2">
-            <button type="button" onclick="exportBackup(false)" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl active:scale-95 transition">⬇️ הורד גיבוי</button>
-            <button type="button" onclick="document.getElementById('import-backup-input').click()" class="flex-1 bg-slate-100 text-slate-800 font-bold py-2.5 rounded-xl active:scale-95 transition border border-slate-200">⬆️ שחזר מגיבוי</button>
+      <section class="pro-card rounded-3xl p-4 space-y-2.5 text-xs">
+        <h2 class="font-bold text-slate-800 text-sm flex items-center gap-1">💾 גיבוי ושחזור מקומי בטלפון</h2>
+        <p class="text-[11px] text-slate-500">שמור את כל המשתמשים, היומנים, ההיסטוריה והיעדים לקובץ JSON אישי במכשיר שלך, או שחזר מגיבוי קיים במעבר לטלפון או לדפדפן אחר.</p>
+        <label class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-slate-800">גיבוי אוטומטי כל שבועיים</div>
+            <div class="text-[10px] text-slate-500" id="last-backup-label">טרם בוצע גיבוי</div>
           </div>
-          <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+          <input type="checkbox" id="auto-backup-toggle" onchange="toggleAutoBackup(this.checked)" class="w-5 h-5 accent-blue-600 rounded">
+        </label>
+        <div class="flex gap-2">
+          <button type="button" onclick="exportBackup(false)" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl active:scale-95 transition">⬇️ הורד גיבוי</button>
+          <button type="button" onclick="document.getElementById('import-backup-input').click()" class="flex-1 bg-slate-100 text-slate-800 font-bold py-2.5 rounded-xl active:scale-95 transition border border-slate-200">⬆️ שחזר מגיבוי</button>
+        </div>
+        <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+      </section>
+
+      <section class="pro-card rounded-3xl p-4 space-y-2 text-xs">
+        <h2 class="font-bold text-slate-800 text-sm">⚡ קיצורי דרך לאייפון</h2>
+        <p class="text-[11px] text-slate-500">הוסף לכתובת האתר את הפרמטר הרצוי ליצירת קיצור דרך או וויג'ט במסך הבית:</p>
+        <div class="space-y-1.5 font-mono bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-800" dir="ltr">
+          <div><b>Photo:</b> ?action=photo</div>
+          <div><b>+1 Water:</b> ?action=water</div>
+          <div><b>Workout:</b> ?action=workout</div>
+          <div><b>Weigh:</b> ?action=weigh</div>
         </div>
       </section>
     </div>
   </main>
 
   <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2 flex justify-around items-center max-w-md mx-auto">
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 flex justify-around items-center max-w-md mx-auto">
     <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center gap-0.5 text-blue-600 font-bold text-[11px]"><span class="text-lg">🏠</span><span>היום</span></button>
-    <button onclick="switchTab('weekly')" id="nav-weekly" class="flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]"><span class="text-lg">📊</span><span>מעקב והיסטוריה</span></button>
-    <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]"><span class="text-lg">🎯</span><span>יעדים ו-AI</span></button>
+    <button onclick="switchTab('weekly')" id="nav-weekly" class="flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]"><span class="text-lg">📊</span><span>סטטיסטיקות</span></button>
+    <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]"><span class="text-lg">🎯</span><span>פרופיל</span></button>
+    <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]"><span class="text-lg">⚙️</span><span>הגדרות</span></button>
   </nav>
 
   <!-- MODAL: Smart Natural Language Meal + Optional Photo Note -->
@@ -671,7 +703,7 @@
         if (base64Image) {
           parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Image } });
         }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts }] })
         });
@@ -951,6 +983,108 @@
       const name = document.getElementById('new-user-name').value.trim(), pin = document.getElementById('new-user-pin').value.trim(); if (!name) return;
       const id = 'u_' + Date.now(); store.users[id] = createEmptyUser(id, name, pin); store.activeUserId = id; saveStore(); closeModal('users-modal'); renderToday();
     }
+        let weeklyStatMode = 'cum';
+    function setWeeklyStatMode(mode) {
+      weeklyStatMode = mode;
+      document.getElementById('stat-mode-cum').className = mode === 'cum' ? 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition' : 'px-2 py-1 rounded-md text-slate-500 transition';
+      document.getElementById('stat-mode-avg').className = mode === 'avg' ? 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition' : 'px-2 py-1 rounded-md text-slate-500 transition';
+      renderWeeklyStats();
+    }
+
+    function getLast7DaysKeys() {
+      const keys = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        keys.push(d.toISOString().split('T')[0]);
+      }
+      return keys;
+    }
+
+    function renderWeeklyStats() {
+      const st = getState();
+      const g = st.profile.goals;
+      const keys = getLast7DaysKeys();
+      let sumCal = 0, sumBurn = 0, sumP = 0, sumC = 0, sumF = 0, sumFib = 0, activeDays = 0;
+      const rows = keys.map(k => {
+        const day = st.days[k] || { meals: [], workouts: [], water: 0 };
+        const cal = day.meals.reduce((s, m) => s + Number(m.cal || 0), 0);
+        const burn = day.workouts.reduce((s, w) => s + Number(w.cal || 0), 0);
+        const p = day.meals.reduce((s, m) => s + Number(m.p || 0), 0);
+        const c = day.meals.reduce((s, m) => s + Number(m.c || 0), 0);
+        const f = day.meals.reduce((s, m) => s + Number(m.f || 0), 0);
+        const fib = day.meals.reduce((s, m) => s + Number(m.fib || 0), 0);
+        if (cal > 0) activeDays++;
+        sumCal += cal; sumBurn += burn; sumP += p; sumC += c; sumF += f; sumFib += fib;
+        return { date: k, cal, burn, p, c, f, fib, water: day.water || 0 };
+      });
+
+      const mult = weeklyStatMode === 'cum' ? 7 : 1;
+      const div = weeklyStatMode === 'cum' ? 1 : Math.max(1, activeDays);
+      const tCal = g.cal * mult, aCal = Math.round(sumCal / div);
+      const tP = g.protein * mult, aP = Math.round(sumP / div);
+      const tC = g.carbs * mult, aC = Math.round(sumC / div);
+      const tF = g.fat * mult, aF = Math.round(sumF / div);
+      const tFib = g.fiber * mult, aFib = Math.round(sumFib / div);
+
+      const barRow = (label, actual, target, color) => {
+        const pct = Math.min(100, Math.round((actual / Math.max(1, target)) * 100));
+        const over = actual > target;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between font-bold text-[11px]">
+              <span class="text-slate-700">${label}</span>
+              <span class="${over ? 'text-red-600' : 'text-slate-900'}">${actual} / ${target} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${over ? 'bg-red-500' : color} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      };
+
+      const labelSuffix = weeklyStatMode === 'cum' ? ' (מצטבר 7 ימים)' : ` (ממוצע מתוך ${activeDays || 1} ימים פעילים)`;
+      document.getElementById('weekly-stats-summary').innerHTML =
+        barRow('קלוריות' + labelSuffix, aCal, tCal, 'bg-blue-600') +
+        barRow('חלבון (ג')', aP, tP, 'bg-indigo-600') +
+        barRow('פחמימה (ג')', aC, tC, 'bg-sky-500') +
+        barRow('שומן (ג')', aF, tF, 'bg-amber-500') +
+        barRow('סיבים (ג')', aFib, tFib, 'bg-emerald-500');
+
+      document.getElementById('weekly-daily-breakdown').innerHTML = rows.slice().reverse().map(r => {
+        const diff = r.cal - g.cal;
+        const badge = r.cal === 0 ? '<span class="text-slate-400">אין רישום</span>' : diff <= 0 ? `<span class="text-emerald-600 font-bold">${Math.abs(Math.round(diff))} מתחת ליעד</span>` : `<span class="text-red-600 font-bold">+${Math.round(diff)} חריגה</span>`;
+        return `<div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+          <div><div class="font-bold text-slate-800">${r.date.slice(5)}</div><div class="text-[10px] text-slate-500">חלבון ${Math.round(r.p)}ג' • מים ${r.water}</div></div>
+          <div class="text-left"><div class="font-black text-slate-900">${Math.round(r.cal)} / ${g.cal}</div><div class="text-[10px]">${badge}</div></div>
+        </div>`;
+      }).join('');
+    }
+
+    async function testGeminiKey() {
+      const key = (document.getElementById('prof-gemini-key').value || '').trim();
+      if (!key) { alert('נא להזין מפתח API קודם.'); return; }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'ענה במילה אחת: תקין' }] }] })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        alert('המפתח תקין ועובד עם gemini-3.8-flash! ✅');
+      } catch (e) {
+        alert('המפתח לא עבר בדיקה:
+' + (e.message || 'שגיאה לא ידועה'));
+      }
+    }
+
+    function saveAppSettings() {
+      const st = getState();
+      st.profile.geminiKey = (document.getElementById('prof-gemini-key').value || '').trim();
+      saveStore();
+      setMascotMessage('הגדרות האפליקציה ומפתח ה-AI נשמרו! ⚙️');
+      alert('הגדרות האפליקציה נשמרו בהצלחה.');
+    }
+
     function renderWeekly() {
       const st = getState(), cur = st.weights.length ? st.weights[st.weights.length - 1].weight : st.profile.startWeight;
       document.getElementById('weekly-current-weight').textContent = `${cur} ק"ג`;
@@ -958,6 +1092,7 @@
       document.getElementById('weekly-progress-pct').textContent = `${getProgressPct()}%`;
       const slice = st.weights.slice(-7), maxW = Math.max(...slice.map(x=>x.weight), st.profile.startWeight)+1, minW = Math.min(...slice.map(x=>x.weight), st.profile.targetWeight)-1;
       document.getElementById('weight-chart').innerHTML = slice.map(it => `<div class="flex flex-col items-center gap-1 flex-1"><span class="text-[10px] font-bold">${it.weight}</span><div class="w-full max-w-[24px] bg-blue-600 rounded-t-lg" style="height:${Math.max(16,((it.weight-minW)/Math.max(1,maxW-minW))*85)}px"></div><span class="text-[9px] text-slate-400">${it.date.slice(5)}</span></div>`).join('');
+      renderWeeklyStats();
       document.getElementById('history-date-picker').value = getTodayKey(); renderHistoryDate();
     }
     function renderHistoryDate() {
@@ -966,50 +1101,23 @@
       const cal = d.meals.reduce((s,m)=>s+Number(m.cal||0),0);
       box.innerHTML = `<div class="bg-slate-50 p-2.5 rounded-xl font-bold flex justify-between"><span>קלוריות: ${Math.round(cal)}</span><span>מים: ${d.water}</span></div>` + d.meals.map(m=>`<div class="flex justify-between py-1 border-b border-slate-100"><span>${m.name}</span><span class="font-bold">${m.cal}</span></div>`).join('');
     }
-    async function testGeminiKey() {
+        async function pasteGeminiKeyFromClipboard() {
       const input = document.getElementById('prof-gemini-key');
-      const btn = document.getElementById('test-key-btn');
-      const key = (input.value || '').trim();
-      if (!key) {
-        alert('אנא הזן קודם מפתח API בשדה.');
-        input.focus();
-        return;
-      }
-
-      const st = getState();
-      st.profile.geminiKey = key;
-      saveStore();
-
-      const originalText = btn.textContent;
-      btn.textContent = '⏳ בודק...';
-      btn.disabled = true;
-
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
-        });
-        const data = await res.json().catch(() => ({}));
-        const errStatus = data?.error?.status || "";
-        const errMsg = (data?.error?.message || "").toLowerCase();
-
-        if (res.status === 429 || errStatus === 'RESOURCE_EXHAUSTED' || errMsg.includes('quota') || errMsg.includes('rate limit')) {
-          setMascotMessage('המפתח תקין, אך מגבלת השימוש החינמית הסתיימה.');
-          alert("המפתח תקין! אך מגבלת השימוש החינמית להיום/לדקה הסתיימה.\nלא בוצע שום חיוב.");
+        const text = (await navigator.clipboard.readText() || '').trim();
+        if (!text) {
+          alert('הלוח ריק. העתק קודם את המפתח מ-Google AI Studio.');
           return;
         }
-        if (!res.ok) {
-          alert("המפתח לא עבר בדיקה:\n" + (data?.error?.message || `HTTP ${res.status}`));
-          return;
-        }
-        setMascotMessage('מפתח ה-API תקין ופועל בהצלחה! ✅');
-        alert("✅ המפתח תקין ופועל בהצלחה!");
-      } catch (e) {
-        alert("שגיאת תקשורת בבדיקת המפתח:\n" + (e.message || e));
-      } finally {
-        btn.textContent = originalText;
-        btn.disabled = false;
+        input.value = text;
+        const st = getState();
+        st.profile.geminiKey = text;
+        saveStore();
+        setMascotMessage('המפתח הודבק ונשמר אישית בפרופיל שלך! ✨');
+        alert('המפתח הודבק ונשמר בהצלחה עבור ' + st.profile.name);
+      } catch (err) {
+        alert('הדפדפן חסם גישה אוטומטית ללוח. לחץ לחיצה ארוכה בתוך השדה ובחר "הדבק".');
+        input.focus();
       }
     }
 
@@ -1043,11 +1151,12 @@
       saveStore(); renderToday(); switchTab('today');
     }
     function switchTab(tab) {
-      ['today', 'weekly', 'profile'].forEach(t => {
+      ['today', 'weekly', 'profile', 'settings'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`nav-${t}`).className = t === tab ? 'flex flex-col items-center gap-0.5 text-blue-600 font-bold text-[11px]' : 'flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[11px]';
       });
-      if (tab === 'weekly') renderWeekly(); if (tab === 'profile') loadProfileForm();
+      if (tab === 'weekly') renderWeekly();
+      if (tab === 'profile' || tab === 'settings') loadProfileForm();
     }
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
