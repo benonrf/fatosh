@@ -239,7 +239,7 @@
           <input type="password" id="prof-gemini-key" placeholder="הדבק מפתח AIza..." class="w-full rounded-xl border border-indigo-200 px-3 py-2 bg-indigo-50/30 text-left" dir="ltr">
           <div class="flex gap-2">
             <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2 rounded-xl active:scale-95 transition">🔑 קבל מפתח בגוגל</a>
-            <button type="button" onclick="pasteGeminiKeyFromClipboard()" class="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl active:scale-95 transition">📋 הדבק מהלוח</button>
+            <button type="button" onclick="testGeminiKey()" id="test-key-btn" class="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl active:scale-95 transition">🔍 בדוק מפתח</button>
           </div>
         </div>
 
@@ -335,7 +335,7 @@
       </div>
       <div class="relative">
         <div class="flex gap-1.5">
-          <input type="text" id="food-search-input" oninput="filterFoodDB(this.value)" placeholder="חפש מוצר..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+          <input type="text" id="food-search-input" oninput="filterFoodDB(this.value)" onfocus="filterFoodDB(this.value)" placeholder="חפש מוצר או ארוחה שמורה ⭐..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
           <button type="button" onclick="searchOnlineFood()" class="bg-blue-600 text-white text-xs font-bold px-3 rounded-xl shrink-0">רשת 🌐</button>
         </div>
         <div id="food-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100"></div>
@@ -456,7 +456,8 @@
         goals: { cal: 1850, protein: 140, carbs: 185, fat: 60, fiber: 28 }
       },
       days: {},
-      weights: [{ date: getTodayKey(), weight: 85 }]
+      weights: [{ date: getTodayKey(), weight: 85 }],
+      savedMeals: []
     });
 
     let store = JSON.parse(localStorage.getItem('fatosh_pro_store'));
@@ -579,7 +580,7 @@
       }
       currentSmartMealName = text || "ארוחה מצולמת (AI)";
       if (smartMode === 'ai' || pendingBase64Photo) {
-        const key = getState().profile.geminiKey;
+        const key = (getState().profile.geminiKey || '').trim();
         if (!key) {
           alert("כדי לנתח תמונה או להשתמש ב-Gemini AI, הזן מפתח API אישי בלשונית 'יעדים ו-AI'.");
           return;
@@ -645,13 +646,15 @@
     function saveSmartMeal() {
       const t = getSmartTotals();
       if (t.cal <= 0) return;
-      ensureDay(getTodayKey()).meals.push({ name: currentSmartMealName, ...t });
-      saveStore(); closeModal('smart-meal-modal'); renderToday();
-      setMascotMessage(`שמרתי את "${currentSmartMealName}" (${t.cal} קק"ל)!`);
+      const meal = { name: currentSmartMealName, ...t };
+      ensureDay(getTodayKey()).meals.push(meal);
+      addMealToSaved(meal);
+      saveStore(); resetSmartMealForm(); closeModal('smart-meal-modal'); renderToday();
+      setMascotMessage(`שמרתי את "${meal.name}" (${t.cal} קק"ל) גם למאגר שלך! ⭐`);
     }
 
     async function analyzeWithGemini(textPrompt, base64Image) {
-      const key = getState().profile.geminiKey;
+      const key = (getState().profile.geminiKey || '').trim();
       const btn = document.getElementById('smart-analyze-btn');
       btn.textContent = "מנתח עם Gemini AI...";
       setMascotMessage("מנתח את הארוחה שלך עם Gemini AI ✨...");
@@ -687,7 +690,7 @@
         const match = raw.match(/\{[\s\S]*\}/);
         if (!match) throw new Error("לא הצלחתי לפענח תשובה");
         const parsed = JSON.parse(match[0]);
-        clearPendingPhoto();
+        resetSmartMealForm();
         closeModal('smart-meal-modal');
         openModal('manual-meal-modal');
         document.getElementById('meal-name').value = parsed.name || textPrompt || "ארוחה מצולמת (AI)";
@@ -698,7 +701,7 @@
         document.getElementById('meal-fiber').value = Number(parsed.fib || 0).toFixed(1);
         setMascotMessage("ניתוח AI הושלם! בדוק את הערכים ושמור.");
       } catch (e) {
-        alert("שגיאה בניתוח Gemini AI. בדוק שמפתח ה-API תקין.");
+        alert("שגיאה בניתוח Gemini AI: " + (e.message || "בדוק שמפתח ה-API תקין או נסה שוב."));
       } finally {
         setSmartMode(smartMode);
       }
@@ -819,11 +822,63 @@
     }
 
     // --- MANUAL & WEB SEARCH ---
+        function getAllFoods() {
+      const st = getState();
+      if (!st.savedMeals) st.savedMeals = [];
+      return [...st.savedMeals, ...FOOD_DB];
+    }
+
+    function addMealToSaved(mealObj) {
+      const st = getState();
+      if (!st.savedMeals) st.savedMeals = [];
+      const cleanName = (mealObj.name || '').trim();
+      if (!cleanName || mealObj.cal <= 0) return;
+      const existing = st.savedMeals.findIndex(m => m.name === cleanName);
+      const entry = {
+        name: cleanName,
+        unit: "מנה",
+        baseQty: 1,
+        cal: Math.round(mealObj.cal || 0),
+        p: Number((mealObj.p || 0).toFixed(1)),
+        c: Number((mealObj.c || 0).toFixed(1)),
+        f: Number((mealObj.f || 0).toFixed(1)),
+        fib: Number((mealObj.fib || 0).toFixed(1)),
+        isSaved: true
+      };
+      if (existing >= 0) st.savedMeals[existing] = entry;
+      else st.savedMeals.unshift(entry);
+    }
+
+    function resetManualMealForm() {
+      selectedFoodItem = null;
+      document.getElementById('food-search-input').value = '';
+      document.getElementById('food-search-results').classList.add('hidden');
+      document.getElementById('quantity-row').classList.add('hidden');
+      document.getElementById('meal-name').value = '';
+      document.getElementById('meal-cal').value = '';
+      document.getElementById('meal-protein').value = '';
+      document.getElementById('meal-carbs').value = '';
+      document.getElementById('meal-fat').value = '';
+      document.getElementById('meal-fiber').value = '';
+    }
+
+    function resetSmartMealForm() {
+      document.getElementById('smart-meal-text').value = '';
+      document.getElementById('guided-questions-box').classList.add('hidden');
+      document.getElementById('guided-questions-list').innerHTML = '';
+      currentSmartQuestions = [];
+      currentSmartSelections = [];
+      currentSmartMealName = '';
+      clearPendingPhoto();
+    }
+
     function filterFoodDB(q) {
       const box = document.getElementById('food-search-results');
-      if (!q || q.trim().length < 1) { box.classList.add('hidden'); return; }
-      const matches = FOOD_DB.filter(x => x.name.includes(q.trim()));
-      let html = matches.map(item => `<button type="button" onclick="selectFoodItem('${item.name.replace(/'/g, "\'")}')" class="w-full text-right px-3 py-2 hover:bg-slate-50 flex justify-between text-xs"><span class="font-bold">${item.name}</span><span class="text-slate-500">${item.cal} קק"ל</span></button>`).join('');
+      const query = (q || '').trim();
+      const all = getAllFoods();
+      const matches = query ? all.filter(x => x.name.includes(query)) : all.filter(x => x.isSaved);
+      if (!query && !matches.length) { box.classList.add('hidden'); return; }
+      let html = matches.map(item => `<button type="button" onclick="selectFoodItem('${item.name.replace(/'/g, "\'")}')" class="w-full text-right px-3 py-2 hover:bg-slate-50 flex justify-between text-xs"><span class="font-bold">${item.isSaved ? '⭐ ' : ''}${item.name}</span><span class="text-slate-500">${item.cal} קק"ל</span></button>`).join('');
       html += `<button type="button" onclick="searchOnlineFood()" class="w-full text-center px-3 py-2.5 bg-blue-50 text-blue-700 font-bold text-xs">🌐 חפש "${q.trim()}" ברשת</button>`;
       box.innerHTML = html; box.classList.remove('hidden');
     }
@@ -843,7 +898,7 @@
         box.innerHTML = onlineResultsCache.length ? onlineResultsCache.map((it, i) => `<button type="button" onclick="selectOnlineFood(${i})" class="w-full text-right px-3 py-2 hover:bg-blue-50 flex justify-between text-xs"><span class="font-bold truncate pl-2">🌐 ${it.name}</span><span class="text-blue-600 shrink-0">${it.cal} קק"ל</span></button>`).join('') : `<div class="p-3 text-center text-xs text-slate-500">לא נמצאו תוצאות.</div>`;
       } catch (e) { box.innerHTML = `<div class="p-3 text-center text-xs text-red-500">שגיאת חיפוש.</div>`; }
     }
-    function selectFoodItem(name) { selectedFoodItem = FOOD_DB.find(f => f.name === name); if (selectedFoodItem) applySelectedFood(); }
+    function selectFoodItem(name) { selectedFoodItem = getAllFoods().find(f => f.name === name); if (selectedFoodItem) applySelectedFood(); }
     function selectOnlineFood(i) { selectedFoodItem = onlineResultsCache[i]; if (selectedFoodItem) applySelectedFood(); }
     function applySelectedFood() {
       document.getElementById('food-search-results').classList.add('hidden');
@@ -865,8 +920,11 @@
     function saveManualMeal() {
       const name = document.getElementById('meal-name').value.trim(), cal = Number(document.getElementById('meal-cal').value) || 0;
       if (!name || cal <= 0) return;
-      ensureDay(getTodayKey()).meals.push({ name, cal, p: Number(document.getElementById('meal-protein').value)||0, c: Number(document.getElementById('meal-carbs').value)||0, f: Number(document.getElementById('meal-fat').value)||0, fib: Number(document.getElementById('meal-fiber').value)||0 });
-      saveStore(); closeModal('manual-meal-modal'); renderToday();
+      const meal = { name, cal, p: Number(document.getElementById('meal-protein').value)||0, c: Number(document.getElementById('meal-carbs').value)||0, f: Number(document.getElementById('meal-fat').value)||0, fib: Number(document.getElementById('meal-fiber').value)||0 };
+      ensureDay(getTodayKey()).meals.push(meal);
+      addMealToSaved(meal);
+      saveStore(); resetManualMealForm(); closeModal('manual-meal-modal'); renderToday();
+      setMascotMessage(`שמרתי את "${name}" ליומן ולמאגר הארוחות שלך! ⭐`);
     }
     function deleteMeal(i) { ensureDay(getTodayKey()).meals.splice(i, 1); saveStore(); renderToday(); }
     function addWater() { const d = ensureDay(getTodayKey()); d.water++; saveStore(); renderToday(); }
@@ -908,23 +966,50 @@
       const cal = d.meals.reduce((s,m)=>s+Number(m.cal||0),0);
       box.innerHTML = `<div class="bg-slate-50 p-2.5 rounded-xl font-bold flex justify-between"><span>קלוריות: ${Math.round(cal)}</span><span>מים: ${d.water}</span></div>` + d.meals.map(m=>`<div class="flex justify-between py-1 border-b border-slate-100"><span>${m.name}</span><span class="font-bold">${m.cal}</span></div>`).join('');
     }
-        async function pasteGeminiKeyFromClipboard() {
+    async function testGeminiKey() {
       const input = document.getElementById('prof-gemini-key');
+      const btn = document.getElementById('test-key-btn');
+      const key = (input.value || '').trim();
+      if (!key) {
+        alert('אנא הזן קודם מפתח API בשדה.');
+        input.focus();
+        return;
+      }
+
+      const st = getState();
+      st.profile.geminiKey = key;
+      saveStore();
+
+      const originalText = btn.textContent;
+      btn.textContent = '⏳ בודק...';
+      btn.disabled = true;
+
       try {
-        const text = (await navigator.clipboard.readText() || '').trim();
-        if (!text) {
-          alert('הלוח ריק. העתק קודם את המפתח מ-Google AI Studio.');
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
+        });
+        const data = await res.json().catch(() => ({}));
+        const errStatus = data?.error?.status || "";
+        const errMsg = (data?.error?.message || "").toLowerCase();
+
+        if (res.status === 429 || errStatus === 'RESOURCE_EXHAUSTED' || errMsg.includes('quota') || errMsg.includes('rate limit')) {
+          setMascotMessage('המפתח תקין, אך מגבלת השימוש החינמית הסתיימה.');
+          alert("המפתח תקין! אך מגבלת השימוש החינמית להיום/לדקה הסתיימה.\nלא בוצע שום חיוב.");
           return;
         }
-        input.value = text;
-        const st = getState();
-        st.profile.geminiKey = text;
-        saveStore();
-        setMascotMessage('המפתח הודבק ונשמר אישית בפרופיל שלך! ✨');
-        alert('המפתח הודבק ונשמר בהצלחה עבור ' + st.profile.name);
-      } catch (err) {
-        alert('הדפדפן חסם גישה אוטומטית ללוח. לחץ לחיצה ארוכה בתוך השדה ובחר "הדבק".');
-        input.focus();
+        if (!res.ok) {
+          alert("המפתח לא עבר בדיקה:\n" + (data?.error?.message || `HTTP ${res.status}`));
+          return;
+        }
+        setMascotMessage('מפתח ה-API תקין ופועל בהצלחה! ✅');
+        alert("✅ המפתח תקין ופועל בהצלחה!");
+      } catch (e) {
+        alert("שגיאת תקשורת בבדיקת המפתח:\n" + (e.message || e));
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
       }
     }
 
