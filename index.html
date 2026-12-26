@@ -92,6 +92,18 @@
 
     <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)">
 
+    <!-- Auto-Backup Due Banner (shown every 14 days when enabled) -->
+    <div id="auto-backup-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2 pop-in">
+      <div class="text-xs text-amber-900 leading-snug">
+        <div class="font-bold">⏰ הגיע הזמן לגיבוי הדו-שבועי</div>
+        <div class="text-[11px] text-amber-700">עברו מעל שבועיים מאז הגיבוי האחרון.</div>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button type="button" onclick="exportBackup(true)" class="bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl active:scale-95 transition">גבה עכשיו</button>
+        <button type="button" onclick="dismissBackupBanner()" class="bg-white text-amber-800 border border-amber-200 text-xs font-bold px-2 py-1.5 rounded-xl">✕</button>
+      </div>
+    </div>
+
     <!-- TAB: TODAY -->
     <div id="tab-today" class="space-y-3.5">
       <section class="pro-card rounded-3xl p-4">
@@ -230,6 +242,27 @@
         <div class="flex gap-2 pt-1">
           <button onclick="autoCalcGoals()" class="flex-1 bg-slate-100 text-slate-800 font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">חשב אוטומטית</button>
           <button onclick="saveProfile()" class="flex-1 bg-blue-600 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">שמור הגדרות</button>
+        </div>
+
+        <!-- Local Backup & Restore -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+          <h3 class="font-bold text-slate-800 flex items-center gap-1">💾 גיבוי ושחזור מקומי בטלפון</h3>
+          <p class="text-[11px] text-slate-500">שמור את כל המשתמשים, היומנים, ההיסטוריה והיעדים לקובץ JSON אישי במכשיר שלך, או שחזר מגיבוי קיים במעבר לטלפון או לדפדפן אחר.</p>
+
+          <!-- Auto Backup Toggle -->
+          <label class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
+            <div>
+              <div class="font-bold text-slate-800">גיבוי אוטומטי כל שבועיים</div>
+              <div class="text-[10px] text-slate-500" id="last-backup-label">טרם בוצע גיבוי</div>
+            </div>
+            <input type="checkbox" id="auto-backup-toggle" onchange="toggleAutoBackup(this.checked)" class="w-5 h-5 accent-blue-600 rounded">
+          </label>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="exportBackup(false)" class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl active:scale-95 transition">⬇️ הורד גיבוי</button>
+            <button type="button" onclick="document.getElementById('import-backup-input').click()" class="flex-1 bg-slate-100 text-slate-800 font-bold py-2.5 rounded-xl active:scale-95 transition border border-slate-200">⬆️ שחזר מגיבוי</button>
+          </div>
+          <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
         </div>
       </section>
     </div>
@@ -675,6 +708,102 @@
       reader.readAsDataURL(file);
     }
 
+    // --- BACKUP, RESTORE & BI-WEEKLY AUTO-BACKUP ---
+    const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+
+    function toggleAutoBackup(enabled) {
+      localStorage.setItem('fatosh_auto_backup_enabled', enabled ? 'true' : 'false');
+      if (enabled && !localStorage.getItem('fatosh_last_backup_ts')) {
+        // Start counting from today if user has never backed up
+        localStorage.setItem('fatosh_last_backup_ts', String(Date.now()));
+      }
+      updateBackupUI();
+      if (enabled) {
+        setMascotMessage('גיבוי אוטומטי כל שבועיים הופעל! אתריע ואוריד עבורך קובץ בכל שבועיים 💾');
+      }
+    }
+
+    function updateBackupUI() {
+      const enabled = localStorage.getItem('fatosh_auto_backup_enabled') === 'true';
+      const toggle = document.getElementById('auto-backup-toggle');
+      if (toggle) toggle.checked = enabled;
+      const lastTs = Number(localStorage.getItem('fatosh_last_backup_ts') || 0);
+      const label = document.getElementById('last-backup-label');
+      if (label) {
+        if (lastTs > 0) {
+          const d = new Date(lastTs);
+          label.textContent = `גיבוי אחרון: ${d.toLocaleDateString('he-IL')}`;
+        } else {
+          label.textContent = 'טרם בוצע גיבוי';
+        }
+      }
+    }
+
+    function checkAutoBackup() {
+      const enabled = localStorage.getItem('fatosh_auto_backup_enabled') === 'true';
+      if (!enabled) return;
+      const lastTs = Number(localStorage.getItem('fatosh_last_backup_ts') || 0);
+      if (Date.now() - lastTs >= TWO_WEEKS_MS) {
+        document.getElementById('auto-backup-banner').classList.remove('hidden');
+      }
+    }
+
+    function dismissBackupBanner() {
+      document.getElementById('auto-backup-banner').classList.add('hidden');
+    }
+
+    function exportBackup(fromBanner = false) {
+      try {
+        const dataStr = JSON.stringify(store, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fatosh-backup-${getTodayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        localStorage.setItem('fatosh_last_backup_ts', String(Date.now()));
+        if (fromBanner) dismissBackupBanner();
+        updateBackupUI();
+        setMascotMessage('קובץ הגיבוי הוכן להורדה ושמירה במכשיר 💾');
+      } catch (e) {
+        alert('שגיאה ביצירת קובץ הגיבוי.');
+      }
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !parsed.users || !parsed.activeUserId) {
+            alert('קובץ הגיבוי אינו תקין.');
+            return;
+          }
+          if (!confirm('פעולה זו תחליף את הנתונים הקיימים בדפדפן בנתונים מהקובץ. להמשיך?')) {
+            event.target.value = '';
+            return;
+          }
+          store = parsed;
+          saveStore();
+          loadProfileForm();
+          renderToday();
+          renderWeekly();
+          setMascotMessage('הנתונים שוחזרו בהצלחה מהגיבוי! ✅');
+          alert('השחזור הושלם בהצלחה!');
+        } catch (err) {
+          alert('שגיאה בקריאת קובץ הגיבוי. ודא שבחרת קובץ JSON תקין.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
     // --- MANUAL & WEB SEARCH ---
     function filterFoodDB(q) {
       const box = document.getElementById('food-search-results');
@@ -774,6 +903,7 @@
       document.getElementById('goal-cal').value = p.goals.cal; document.getElementById('goal-protein').value = p.goals.protein;
       document.getElementById('goal-carbs').value = p.goals.carbs; document.getElementById('goal-fat').value = p.goals.fat;
       document.getElementById('goal-fiber').value = p.goals.fiber;
+      updateBackupUI();
     }
     function autoCalcGoals() {
       const g = document.getElementById('prof-gender').value, age = Number(document.getElementById('prof-age').value)||30, h = Number(document.getElementById('prof-height').value)||175, w = Number(document.getElementById('prof-start-weight').value)||80, act = Number(document.getElementById('prof-activity').value)||1.375;
@@ -808,6 +938,7 @@
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     renderToday();
+    checkAutoBackup();
     const action = new URLSearchParams(window.location.search).get('action');
     if (action === 'photo') setTimeout(openCameraMeal, 300);
     if (action === 'water') addWater();
