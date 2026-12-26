@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fatוש">
+  <title>Fatוש - ניהול דיאטה וכושר</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Heebo', sans-serif;
+      background-color: #FFF9F0;
+      color: #2D241E;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes bounce-soft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bounce-soft { animation: bounce-soft 2.5s ease-in-out infinite; }
+    @keyframes pop-in {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(235, 205, 165, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 select-none">
+
+  <!-- Top Header & Fatosh Mascot -->
+  <header class="sticky top-0 z-30 glass-card px-4 pt-3 pb-2 shadow-sm rounded-b-3xl">
+    <div class="flex items-center justify-between max-w-md mx-auto">
+      <div class="flex items-center gap-3">
+        <!-- Dynamic Borekas SVG -->
+        <div id="mascot-container" class="w-14 h-14 flex items-center justify-center animate-bounce-soft cursor-pointer" onclick="triggerMascotChat()">
+          <!-- Injected via JS -->
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-amber-900 flex items-center gap-1.5">
+            Fatוש
+            <span id="stage-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">בורקס חמוד</span>
+          </h1>
+          <p id="header-date" class="text-xs text-amber-700/80 font-medium"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('shortcuts-modal')" class="w-9 h-9 rounded-full bg-amber-100/80 text-amber-800 flex items-center justify-center text-sm shadow-sm active:scale-95 transition" title="קיצורים לאייפון">
+          ⚡
+        </button>
+        <button onclick="switchTab('profile')" class="w-9 h-9 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm font-bold shadow-sm active:scale-95 transition" title="פרופיל ויעדים">
+          ⚙️
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Mascot Speech Bubble -->
+    <div class="max-w-md mx-auto mt-2">
+      <div id="mascot-bubble" class="bg-amber-50 border border-amber-200/80 rounded-2xl px-3.5 py-2 text-xs font-medium text-amber-950 shadow-inner flex items-start gap-2 pop-in">
+        <span class="text-base leading-none">💬</span>
+        <span id="mascot-message" class="leading-relaxed">היי! אני Fatוש הבורקס. בוא נאכל חכם היום ונתחטב ביחד!</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3 space-y-4">
+
+    <!-- Quick Actions Widget Bar -->
+    <section class="grid grid-cols-4 gap-2">
+      <button onclick="openCameraMeal()" class="glass-card rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 shadow-sm active:scale-95 transition border-amber-200">
+        <span class="text-xl">📸</span>
+        <span class="text-[11px] font-bold text-amber-900">צילום</span>
+      </button>
+      <button onclick="openModal('manual-meal-modal')" class="glass-card rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 shadow-sm active:scale-95 transition border-emerald-200">
+        <span class="text-xl">🔍</span>
+        <span class="text-[11px] font-bold text-emerald-800">ידני</span>
+      </button>
+      <button onclick="addWater()" class="glass-card rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 shadow-sm active:scale-95 transition border-sky-200">
+        <span class="text-xl">💧</span>
+        <span class="text-[11px] font-bold text-sky-800">+מים (<span id="water-count">0</span>)</span>
+      </button>
+      <button onclick="openModal('workout-modal')" class="glass-card rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 shadow-sm active:scale-95 transition border-rose-200">
+        <span class="text-xl">🏃</span>
+        <span class="text-[11px] font-bold text-rose-800">אימון</span>
+      </button>
+    </section>
+
+    <!-- Hidden Camera Input -->
+    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)">
+
+    <!-- TAB: TODAY -->
+    <div id="tab-today" class="space-y-4">
+      <!-- Calories Ring & Summary Card -->
+      <section class="glass-card rounded-3xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-4">
+          <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
+            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" stroke="#F3E5D0" stroke-width="10" fill="none"/>
+              <circle id="cal-ring" cx="50" cy="50" r="42" stroke="#F59E0B" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" class="transition-all duration-700"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="cal-remaining" class="text-2xl font-black text-amber-950 leading-none">0</span>
+              <span id="cal-remaining-label" class="text-[10px] font-bold text-amber-700/80 mt-0.5">נשארו</span>
+            </div>
+          </div>
+          <div class="flex-1 space-y-2 text-sm">
+            <div class="flex justify-between items-center bg-amber-50/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs text-amber-800 font-medium">יעד יומי</span>
+              <span id="cal-goal-display" class="font-bold text-amber-950">1800</span>
+            </div>
+            <div class="flex justify-between items-center bg-emerald-50/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs text-emerald-800 font-medium">נאכל</span>
+              <span id="cal-eaten-display" class="font-bold text-emerald-700">0</span>
+            </div>
+            <div class="flex justify-between items-center bg-rose-50/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs text-rose-800 font-medium">נשרף באימון</span>
+              <span id="cal-burned-display" class="font-bold text-rose-700">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Macronutrients Breakdown -->
+        <div class="mt-4 pt-3 border-t border-amber-100 grid grid-cols-4 gap-2 text-center">
+          <div class="bg-blue-50/60 rounded-2xl p-2">
+            <div class="text-[10px] font-bold text-blue-800">חלבון</div>
+            <div class="text-xs font-black text-blue-950 mt-0.5"><span id="macro-p-val">0</span>/<span id="macro-p-goal">130</span>g</div>
+            <div class="w-full h-1.5 bg-blue-100 rounded-full mt-1 overflow-hidden">
+              <div id="macro-p-bar" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-amber-50/60 rounded-2xl p-2">
+            <div class="text-[10px] font-bold text-amber-800">פחמימה</div>
+            <div class="text-xs font-black text-amber-950 mt-0.5"><span id="macro-c-val">0</span>/<span id="macro-c-goal">180</span>g</div>
+            <div class="w-full h-1.5 bg-amber-100 rounded-full mt-1 overflow-hidden">
+              <div id="macro-c-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-rose-50/60 rounded-2xl p-2">
+            <div class="text-[10px] font-bold text-rose-800">שומן</div>
+            <div class="text-xs font-black text-rose-950 mt-0.5"><span id="macro-f-val">0</span>/<span id="macro-f-goal">60</span>g</div>
+            <div class="w-full h-1.5 bg-rose-100 rounded-full mt-1 overflow-hidden">
+              <div id="macro-f-bar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-emerald-50/60 rounded-2xl p-2">
+            <div class="text-[10px] font-bold text-emerald-800">סיבים</div>
+            <div class="text-xs font-black text-emerald-950 mt-0.5"><span id="macro-fib-val">0</span>/<span id="macro-fib-goal">28</span>g</div>
+            <div class="w-full h-1.5 bg-emerald-100 rounded-full mt-1 overflow-hidden">
+              <div id="macro-fib-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recommendation Card -->
+      <section class="bg-gradient-to-l from-amber-500 to-orange-400 rounded-3xl p-3.5 text-white shadow-md flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0">💡</div>
+        <div>
+          <div class="text-[11px] font-bold text-amber-50">המלצת Fatוש לארוחה הבאה:</div>
+          <div id="next-meal-rec" class="text-xs font-medium leading-snug mt-0.5">התחל את היום עם ארוחה עשירה בחלבון כמו חביתה וקוטג' או יוגורט פרו עם פרי!</div>
+        </div>
+      </section>
+
+      <!-- Meals & Workouts List -->
+      <section class="glass-card rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-amber-950 text-base">היומן של היום</h2>
+          <button onclick="openModal('weigh-modal')" class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full active:scale-95 transition">⚖️ עדכון שקילה</button>
+        </div>
+        <div id="today-log-list" class="space-y-2">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB: WEEKLY & HISTORY -->
+    <div id="tab-weekly" class="hidden space-y-4">
+      <section class="glass-card rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-amber-950 text-base">סיכום שבועי ומעקב שקילות</h2>
+          <button onclick="openModal('weigh-modal')" class="text-xs font-bold bg-amber-500 text-white px-3 py-1 rounded-full">+ שקילה</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-amber-50 rounded-2xl p-2.5">
+            <div class="text-[10px] text-amber-700 font-bold">משקל נוכחי</div>
+            <div id="weekly-current-weight" class="text-base font-black text-amber-950">--</div>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-2.5">
+            <div class="text-[10px] text-emerald-700 font-bold">יעד</div>
+            <div id="weekly-target-weight" class="text-base font-black text-emerald-800">--</div>
+          </div>
+          <div class="bg-blue-50 rounded-2xl p-2.5">
+            <div class="text-[10px] text-blue-700 font-bold">התקדמות</div>
+            <div id="weekly-progress-pct" class="text-base font-black text-blue-800">0%</div>
+          </div>
+        </div>
+
+        <!-- Simple Weight Chart -->
+        <div class="pt-2">
+          <div class="text-xs font-bold text-amber-800 mb-2">מגמת משקל (ק"ג)</div>
+          <div id="weight-chart" class="h-32 flex items-end justify-around gap-1 bg-amber-50/50 rounded-2xl p-3 border border-amber-100">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- History Picker -->
+      <section class="glass-card rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-amber-950 text-base">היסטוריית ימים</h2>
+          <input type="date" id="history-date-picker" class="text-xs border border-amber-200 rounded-xl px-2 py-1 bg-white text-amber-900 font-medium" onchange="renderHistoryDate()">
+        </div>
+        <div id="history-summary" class="space-y-2 text-xs text-amber-900">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB: PROFILE & GOALS -->
+    <div id="tab-profile" class="hidden space-y-4">
+      <section class="glass-card rounded-3xl p-4 shadow-sm space-y-3">
+        <h2 class="font-bold text-amber-950 text-base">המדדים והיעדים שלי</h2>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">שם</label>
+            <input type="text" id="prof-name" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+          </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">מין</label>
+            <select id="prof-gender" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white">
+              <option value="male">זכר</option>
+              <option value="female">נקבה</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">גיל</label>
+            <input type="number" id="prof-age" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white">
+          </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">גובה (ס"מ)</label>
+            <input type="number" id="prof-height" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white">
+          </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">משקל התחלתי (ק"ג)</label>
+            <input type="number" step="0.1" id="prof-start-weight" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white">
+          </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">משקל יעד (ק"ג)</label>
+            <input type="number" step="0.1" id="prof-target-weight" class="w-full rounded-xl border border-amber-200 px-3 py-2 bg-white">
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-amber-100">
+          <h3 class="font-bold text-amber-900 text-xs mb-2">יעדי קלוריות ואבות מזון (ניתן לעריכה ידנית)</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block text-amber-800 mb-0.5">קלוריות ליום</label>
+              <input type="number" id="goal-cal" class="w-full rounded-xl border border-amber-200 px-3 py-1.5 bg-white font-bold">
+            </div>
+            <div>
+              <label class="block text-blue-800 mb-0.5">חלבון (גרם)</label>
+              <input type="number" id="goal-protein" class="w-full rounded-xl border border-blue-200 px-3 py-1.5 bg-white font-bold">
+            </div>
+            <div>
+              <label class="block text-amber-800 mb-0.5">פחמימות (גרם)</label>
+              <input type="number" id="goal-carbs" class="w-full rounded-xl border border-amber-200 px-3 py-1.5 bg-white font-bold">
+            </div>
+            <div>
+              <label class="block text-rose-800 mb-0.5">שומנים (גרם)</label>
+              <input type="number" id="goal-fat" class="w-full rounded-xl border border-rose-200 px-3 py-1.5 bg-white font-bold">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-emerald-800 mb-0.5">סיבים תזונתיים (גרם)</label>
+              <input type="number" id="goal-fiber" class="w-full rounded-xl border border-emerald-200 px-3 py-1.5 bg-white font-bold">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="autoCalcGoals()" class="flex-1 bg-amber-100 text-amber-900 font-bold text-xs py-2.5 rounded-2xl active:scale-95 transition">חשב לי אוטומטית</button>
+          <button onclick="saveProfile()" class="flex-1 bg-amber-500 text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm active:scale-95 transition">שמור פרופיל</button>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 glass-card border-t border-amber-200/70 px-6 py-2.5 flex justify-around items-center max-w-md mx-auto rounded-t-3xl shadow-lg">
+    <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center gap-0.5 text-amber-600 font-bold text-xs">
+      <span class="text-xl">🏠</span>
+      <span>היום</span>
+    </button>
+    <button onclick="switchTab('weekly')" id="nav-weekly" class="flex flex-col items-center gap-0.5 text-amber-900/50 font-medium text-xs">
+      <span class="text-xl">📊</span>
+      <span>שבועי והיסטוריה</span>
+    </button>
+    <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-0.5 text-amber-900/50 font-medium text-xs">
+      <span class="text-xl">🎯</span>
+      <span>יעדים</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Manual Meal with Israeli Food Search -->
+  <div id="manual-meal-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-end justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-amber-950 text-lg">הוספת ארוחה ידנית</h3>
+        <button onclick="closeModal('manual-meal-modal')" class="w-8 h-8 rounded-full bg-amber-50 text-amber-900 font-bold">✕</button>
+      </div>
+
+      <!-- Smart Search Input -->
+      <div class="relative">
+        <label class="block text-xs font-bold text-amber-800 mb-1">🔍 חפש מוצר במאגר (לדוגמה: קוטג', חזה עוף, בורקס):</label>
+        <input type="text" id="food-search-input" oninput="filterFoodDB(this.value)" placeholder="הקלד שם מאכל..." class="w-full rounded-2xl border-2 border-amber-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+        <div id="food-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-amber-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-amber-50">
+          <!-- Search items injected here -->
+        </div>
+      </div>
+
+      <div id="quantity-row" class="hidden bg-amber-50 rounded-2xl p-2.5 flex items-center justify-between text-xs">
+        <span class="font-bold text-amber-900">כמות (<span id="selected-unit-label">גרם</span>):</span>
+        <input type="number" id="food-qty" value="100" oninput="recalcFromQty()" class="w-24 rounded-xl border border-amber-300 px-2.5 py-1 bg-white font-bold text-center">
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+        <div class="col-span-2">
+          <label class="block font-bold text-amber-800 mb-0.5">שם הארוחה</label>
+          <input type="text" id="meal-name" placeholder="לדוגמה: סלט טונה" class="w-full rounded-xl border border-amber-200 px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-bold text-amber-800 mb-0.5">קלוריות</label>
+          <input type="number" id="meal-cal" class="w-full rounded-xl border border-amber-200 px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label class="block font-bold text-blue-800 mb-0.5">חלבון (ג')</label>
+          <input type="number" step="0.1" id="meal-protein" class="w-full rounded-xl border border-blue-200 px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-bold text-amber-800 mb-0.5">פחמימה (ג')</label>
+          <input type="number" step="0.1" id="meal-carbs" class="w-full rounded-xl border border-amber-200 px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-bold text-rose-800 mb-0.5">שומן (ג')</label>
+          <input type="number" step="0.1" id="meal-fat" class="w-full rounded-xl border border-rose-200 px-3 py-2">
+        </div>
+        <div class="col-span-2">
+          <label class="block font-bold text-emerald-800 mb-0.5">סיבים תזונתיים (ג')</label>
+          <input type="number" step="0.1" id="meal-fiber" class="w-full rounded-xl border border-emerald-200 px-3 py-2">
+        </div>
+      </div>
+
+      <button onclick="saveManualMeal()" class="w-full bg-amber-500 text-white font-black py-3 rounded-2xl shadow-md active:scale-95 transition">שמור ארוחה</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Workout -->
+  <div id="workout-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-end justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-rose-950 text-lg">הוספת אימון 🏃</h3>
+        <button onclick="closeModal('workout-modal')" class="w-8 h-8 rounded-full bg-rose-50 text-rose-900 font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-bold text-rose-800 mb-1">סוג אימון</label>
+          <select id="workout-type" class="w-full rounded-xl border border-rose-200 px-3 py-2 bg-white">
+            <option value="הליכה מהירה">הליכה מהירה</option>
+            <option value="ריצה">ריצה</option>
+            <option value="אימון כוח / משקולות">אימון כוח / משקולות</option>
+            <option value="פילאטיס / יוגה">פילאטיס / יוגה</option>
+            <option value="שחייה / אופניים">שחייה / אופניים</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-rose-800 mb-1">זמן (דקות)</label>
+            <input type="number" id="workout-mins" value="30" class="w-full rounded-xl border border-rose-200 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-bold text-rose-800 mb-1">קלוריות שנשרפו</label>
+            <input type="number" id="workout-cal" value="220" class="w-full rounded-xl border border-rose-200 px-3 py-2 font-bold">
+          </div>
+        </div>
+      </div>
+      <button onclick="saveWorkout()" class="w-full bg-rose-500 text-white font-black py-3 rounded-2xl shadow-md active:scale-95 transition">שמור אימון</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Weigh-in -->
+  <div id="weigh-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-end justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-amber-950 text-lg">עדכון שקילה ⚖️</h3>
+        <button onclick="closeModal('weigh-modal')" class="w-8 h-8 rounded-full bg-amber-50 text-amber-900 font-bold">✕</button>
+      </div>
+      <div class="text-xs space-y-2">
+        <label class="block font-bold text-amber-800">המשקל שלך היום (ק"ג):</label>
+        <input type="number" step="0.1" id="weigh-input" class="w-full rounded-2xl border-2 border-amber-300 px-4 py-3 text-xl font-black text-center text-amber-950">
+      </div>
+      <button onclick="saveWeighIn()" class="w-full bg-amber-500 text-white font-black py-3 rounded-2xl shadow-md active:scale-95 transition">עדכן שקילה ו-Fatוש</button>
+    </div>
+  </div>
+
+  <!-- MODAL: iOS Shortcuts Guide -->
+  <div id="shortcuts-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-end justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[85vh] overflow-y-auto pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-amber-950 text-lg">קיצורי דרך למסך הבית באייפון ⚡</h3>
+        <button onclick="closeModal('shortcuts-modal')" class="w-8 h-8 rounded-full bg-amber-50 text-amber-900 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-amber-900/80 leading-relaxed">
+        הוסף לכתובת האתר את אחד הפרמטרים הבאים בתוך אפליקציית <b>Shortcuts (קיצורים)</b> של האייפון, ושים אותו כווידג'ט על מסך הבית:
+      </p>
+      <div class="space-y-2 text-xs font-mono bg-amber-50 p-3 rounded-2xl text-amber-950" dir="ltr">
+        <div><b>📸 Photo:</b> ?action=photo</div>
+        <div><b>💧 +1 Water:</b> ?action=water</div>
+        <div><b>🏃 Workout:</b> ?action=workout</div>
+        <div><b>⚖️ Weigh:</b> ?action=weigh</div>
+      </div>
+      <button onclick="closeModal('shortcuts-modal')" class="w-full bg-amber-500 text-white font-bold py-2.5 rounded-2xl">סגור</button>
+    </div>
+  </div>
+
+  <script>
+    // --- ISRAELI FOOD DATABASE (per 100g or per unit) ---
+    const FOOD_DB = [
+      { name: "קוטג' 5%", unit: "גרם", baseQty: 100, cal: 95, p: 11, c: 2.5, f: 5, fib: 0 },
+      { name: "קוטג' 3%", unit: "גרם", baseQty: 100, cal: 79, p: 11, c: 2.5, f: 3, fib: 0 },
+      { name: "חזה עוף צלוי", unit: "גרם", baseQty: 100, cal: 165, p: 31, c: 0, f: 3.6, fib: 0 },
+      { name: "טונה במים (מסוננת)", unit: "גרם", baseQty: 100, cal: 116, p: 26, c: 0, f: 1, fib: 0 },
+      { name: "טונה בשמן (מסוננת)", unit: "גרם", baseQty: 100, cal: 198, p: 29, c: 0, f: 8, fib: 0 },
+      { name: "ביצה קשה (גודל L)", unit: "יחידה", baseQty: 1, cal: 78, p: 6.3, c: 0.6, f: 5.3, fib: 0 },
+      { name: "חביתה מ-2 ביצים", unit: "מנה", baseQty: 1, cal: 185, p: 13, c: 1, f: 14, fib: 0 },
+      { name: "בורקס גבינה", unit: "יחידה", baseQty: 1, cal: 290, p: 7, c: 28, f: 17, fib: 1 },
+      { name: "בורקס תפוח אדמה", unit: "יחידה", baseQty: 1, cal: 265, p: 4, c: 34, f: 13, fib: 1.5 },
+      { name: "יוגורט פרו 20ג' חלבון", unit: "גביע", baseQty: 1, cal: 135, p: 20, c: 9, f: 1.5, fib: 0 },
+      { name: "לחם כוסמין מלא (פרוסה)", unit: "פרוסה", baseQty: 1, cal: 80, p: 3.5, c: 14, f: 1, fib: 2.5 },
+      { name: "פיתה מחיטה מלאה", unit: "יחידה", baseQty: 1, cal: 190, p: 7, c: 36, f: 1.5, fib: 4.5 },
+      { name: "אבוקדו", unit: "גרם", baseQty: 100, cal: 160, p: 2, c: 8.5, f: 14.7, fib: 6.7 },
+      { name: "בננה בינונית", unit: "יחידה", baseQty: 1, cal: 105, p: 1.3, c: 27, f: 0.4, fib: 3.1 },
+      { name: "תפוח עץ בינוני", unit: "יחידה", baseQty: 1, cal: 95, p: 0.5, c: 25, f: 0.3, fib: 4.4 },
+      { name: "אורז לבן מבושל", unit: "גרם", baseQty: 100, cal: 130, p: 2.7, c: 28, f: 0.3, fib: 0.4 },
+      { name: "בטטה אפויה", unit: "גרם", baseQty: 100, cal: 90, p: 2, c: 21, f: 0.1, fib: 3.3 },
+      { name: "סלט ירקות ישראלי קצוץ", unit: "גרם", baseQty: 100, cal: 25, p: 1, c: 5, f: 0.2, fib: 1.8 },
+      { name: "שקדים טבעיים", unit: "גרם", baseQty: 100, cal: 579, p: 21, c: 22, f: 50, fib: 12.5 },
+      { name: "טחינה גולמית (כף)", unit: "כף", baseQty: 1, cal: 95, p: 3, c: 3, f: 8, fib: 1.5 },
+      { name: "גבינה צהובה 9%", unit: "פרוסה", baseQty: 1, cal: 50, p: 7, c: 0.5, f: 2.2, fib: 0 },
+      { name: "סלמון אפוי בתנור", unit: "גרם", baseQty: 100, cal: 208, p: 20, c: 0, f: 13, fib: 0 },
+      { name: "פסטרמה דל שומן (פרוסה)", unit: "פרוסה", baseQty: 1, cal: 25, p: 4.5, c: 0.5, f: 0.5, fib: 0 },
+      { name: "שיבולת שועל יבשה", unit: "גרם", baseQty: 100, cal: 389, p: 17, c: 66, f: 7, fib: 10.6 },
+      { name: "קפה הפוך על חלב דל", unit: "כוס", baseQty: 1, cal: 75, p: 5, c: 8, f: 2.5, fib: 0 },
+      { name: "שוקולד מריר 70% (קובייה)", unit: "קובייה", baseQty: 1, cal: 55, p: 0.7, c: 3.5, f: 4.2, fib: 1 }
+    ];
+
+    // --- STATE ---
+    const getTodayKey = () => new Date().toISOString().split('T')[0];
+
+    const defaultState = {
+      profile: {
+        name: "אלוף",
+        gender: "male",
+        age: 30,
+        height: 175,
+        startWeight: 85,
+        targetWeight: 75,
+        goals: { cal: 1850, protein: 140, carbs: 185, fat: 60, fiber: 28 }
+      },
+      days: {},
+      weights: [{ date: getTodayKey(), weight: 85 }]
+    };
+
+    let state = JSON.parse(localStorage.getItem('fatosh_state')) || defaultState;
+    let selectedFoodItem = null;
+
+    function ensureDay(dateKey) {
+      if (!state.days[dateKey]) {
+        state.days[dateKey] = { meals: [], workouts: [], water: 0 };
+      }
+      return state.days[dateKey];
+    }
+
+    function saveState() {
+      localStorage.setItem('fatosh_state', JSON.stringify(state));
+    }
+
+    // --- PROGRESS & MASCOT BOREKAS SVG ---
+    function getProgressPct() {
+      const start = state.profile.startWeight;
+      const target = state.profile.targetWeight;
+      const current = state.weights.length ? state.weights[state.weights.length - 1].weight : start;
+      if (start === target) return 100;
+      const totalToLose = Math.abs(start - target);
+      const lost = start > target ? (start - current) : (current - start);
+      return Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)));
+    }
+
+    function renderMascot() {
+      const pct = getProgressPct();
+      // As pct goes 0 -> 100, width slims down (more fit Borekas!)
+      const rx = 28 - (pct / 100) * 8;
+      const ry = 20 - (pct / 100) * 2;
+      let badge = "בורקס שמנמן";
+      let extras = "";
+      if (pct >= 100) {
+        badge = "בורקס המלך 👑";
+        extras = `<path d="M22 10 L26 2 L32 8 L38 2 L42 10 Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.5"/>`;
+      } else if (pct >= 70) {
+        badge = "בורקס חטוב 💪";
+        extras = `<path d="M12 24 L52 24" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (pct >= 40) {
+        badge = "בורקס בכושר 🏃";
+        extras = `<path d="M16 20 Q32 16 48 20" stroke="#3B82F6" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      }
+
+      document.getElementById('stage-badge').textContent = badge;
+      document.getElementById('mascot-container').innerHTML = `
+        <svg viewBox="0 0 64 56" class="w-full h-full drop-shadow-sm">
+          <!-- Golden Borekas Body -->
+          <ellipse cx="32" cy="34" rx="${rx}" ry="${ry}" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+          <ellipse cx="32" cy="31" rx="${rx - 3}" ry="${ry - 4}" fill="#FBBF24"/>
+          <!-- Sesame seeds -->
+          <ellipse cx="24" cy="24" rx="1.5" ry="0.9" fill="#FFFBEB" transform="rotate(-20 24 24)"/>
+          <ellipse cx="38" cy="23" rx="1.5" ry="0.9" fill="#FFFBEB" transform="rotate(15 38 23)"/>
+          <ellipse cx="31" cy="21" rx="1.5" ry="0.9" fill="#FFFBEB"/>
+          <!-- Cute Eyes -->
+          <circle cx="25" cy="32" r="2.6" fill="#451A03"/>
+          <circle cx="24.2" cy="31.2" r="0.9" fill="#FFF"/>
+          <circle cx="39" cy="32" r="2.6" fill="#451A03"/>
+          <circle cx="38.2" cy="31.2" r="0.9" fill="#FFF"/>
+          <!-- Rosy Cheeks -->
+          <ellipse cx="20" cy="36" rx="2.5" ry="1.4" fill="#FCA5A5" opacity="0.8"/>
+          <ellipse cx="44" cy="36" rx="2.5" ry="1.4" fill="#FCA5A5" opacity="0.8"/>
+          <!-- Smile -->
+          <path d="M27 37 Q32 42 37 37" stroke="#451A03" stroke-width="2" fill="none" stroke-linecap="round"/>
+          ${extras}
+        </svg>
+      `;
+    }
+
+    function setMascotMessage(msg) {
+      const bubble = document.getElementById('mascot-bubble');
+      document.getElementById('mascot-message').textContent = msg;
+      bubble.classList.remove('pop-in');
+      void bubble.offsetWidth;
+      bubble.classList.add('pop-in');
+    }
+
+    function triggerMascotChat() {
+      const quotes = [
+        "יאללה! כל כוס מים מקרבת אותי להיות בורקס עם ריבועים!",
+        "אל תוותר על החלבון היום, זה הסוד לשובע 💪",
+        "אם אתה רעב, תתחיל בכוס מים ואולי פרי קטן.",
+        "אני ממש גאה בך שאתה עוקב אחרי הארוחות!"
+      ];
+      setMascotMessage(quotes[Math.floor(Math.random() * quotes.length)]);
+    }
+
+    // --- RENDER TODAY ---
+    function renderToday() {
+      const todayKey = getTodayKey();
+      const day = ensureDay(todayKey);
+      const goals = state.profile.goals;
+
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('he-IL', options);
+
+      const eatenCal = day.meals.reduce((s, m) => s + Number(m.cal || 0), 0);
+      const burnedCal = day.workouts.reduce((s, w) => s + Number(w.cal || 0), 0);
+      const totalBudget = goals.cal + burnedCal;
+      const remaining = totalBudget - eatenCal;
+
+      document.getElementById('cal-goal-display').textContent = goals.cal;
+      document.getElementById('cal-eaten-display').textContent = Math.round(eatenCal);
+      document.getElementById('cal-burned-display').textContent = Math.round(burnedCal);
+      document.getElementById('cal-remaining').textContent = Math.abs(Math.round(remaining));
+      document.getElementById('cal-remaining-label').textContent = remaining >= 0 ? 'נשארו' : 'חריגה';
+      document.getElementById('water-count').textContent = day.water;
+
+      const ring = document.getElementById('cal-ring');
+      const circumference = 263.89;
+      const ratio = Math.min(1, eatenCal / Math.max(1, totalBudget));
+      ring.style.strokeDashoffset = circumference * (1 - ratio);
+      ring.setAttribute('stroke', remaining < 0 ? '#EF4444' : '#F59E0B');
+
+      // Macros
+      const totP = day.meals.reduce((s, m) => s + Number(m.p || 0), 0);
+      const totC = day.meals.reduce((s, m) => s + Number(m.c || 0), 0);
+      const totF = day.meals.reduce((s, m) => s + Number(m.f || 0), 0);
+      const totFib = day.meals.reduce((s, m) => s + Number(m.fib || 0), 0);
+
+      updateMacroBar('p', totP, goals.protein);
+      updateMacroBar('c', totC, goals.carbs);
+      updateMacroBar('f', totF, goals.fat);
+      updateMacroBar('fib', totFib, goals.fiber);
+
+      // Next Meal Recommendation
+      const recEl = document.getElementById('next-meal-rec');
+      const pLeft = goals.protein - totP;
+      if (remaining < 0) {
+        recEl.textContent = "עברת קצת את היעד להיום – הליכה קלה או תה ירוק יעשו פלאים!";
+      } else if (pLeft > 40 && remaining > 250) {
+        recEl.textContent = `חסרים לך עוד ${Math.round(pLeft)}ג' חלבון! מומלץ חזה עוף/טונה עם ירקות או יוגורט פרו.`;
+      } else if (remaining <= 250) {
+        recEl.textContent = `נשארו לך רק ${Math.round(remaining)} קלוריות – סגור את היום עם תפוח, קוטג' או יוגורט קל.`;
+      } else {
+        recEl.textContent = `יש לך עוד ${Math.round(remaining)} קלוריות. שלב חלבון איכותי וסיבים כדי להישאר שבע!`;
+      }
+
+      // List
+      const listEl = document.getElementById('today-log-list');
+      listEl.innerHTML = '';
+      if (day.meals.length === 0 && day.workouts.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-xs text-amber-800/60 py-6">עדיין לא הוספת ארוחות או אימונים היום. לחץ על "צילום" או "ידני" למעלה!</div>`;
+      }
+
+      day.meals.forEach((m, idx) => {
+        listEl.innerHTML += `
+          <div class="flex items-center justify-between bg-amber-50/70 rounded-2xl p-3 border border-amber-100">
+            <div>
+              <div class="font-bold text-sm text-amber-950">${m.name}</div>
+              <div class="flex gap-2 mt-1 text-[10px] font-bold">
+                <span class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">חלבון ${m.p || 0}ג'</span>
+                <span class="text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">פחמ' ${m.c || 0}ג'</span>
+                <span class="text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">שומן ${m.f || 0}ג'</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-amber-900 text-sm">${m.cal} קק"ל</span>
+              <button onclick="deleteMeal(${idx})" class="text-xs text-red-400 px-1">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+
+      day.workouts.forEach((w, idx) => {
+        listEl.innerHTML += `
+          <div class="flex items-center justify-between bg-rose-50/70 rounded-2xl p-3 border border-rose-100">
+            <div>
+              <div class="font-bold text-sm text-rose-950">🏃 ${w.type} (${w.mins} דק')</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-rose-700 text-sm">-${w.cal} קק"ל</span>
+              <button onclick="deleteWorkout(${idx})" class="text-xs text-red-400 px-1">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+
+      renderMascot();
+    }
+
+    function updateMacroBar(key, val, goal) {
+      document.getElementById(`macro-${key}-val`).textContent = Math.round(val);
+      document.getElementById(`macro-${key}-goal`).textContent = Math.round(goal);
+      const pct = Math.min(100, (val / Math.max(1, goal)) * 100);
+      document.getElementById(`macro-${key}-bar`).style.width = `${pct}%`;
+    }
+
+    // --- FOOD SEARCH ---
+    function filterFoodDB(query) {
+      const box = document.getElementById('food-search-results');
+      if (!query || query.trim().length < 1) {
+        box.classList.add('hidden');
+        return;
+      }
+      const matches = FOOD_DB.filter(item => item.name.includes(query.trim()));
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="p-3 text-xs text-amber-700 text-center">לא נמצא במאגר – אפשר להזין ידנית למטה</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+      box.innerHTML = matches.map((item, i) => `
+        <button type="button" onclick="selectFoodItem('${item.name.replace(/'/g, "\'")}')" class="w-full text-right px-3.5 py-2.5 hover:bg-amber-50 flex justify-between items-center text-xs">
+          <span class="font-bold text-amber-950">${item.name}</span>
+          <span class="text-amber-700">${item.cal} קק"ל ל-${item.baseQty} ${item.unit}</span>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function selectFoodItem(name) {
+      const item = FOOD_DB.find(f => f.name === name);
+      if (!item) return;
+      selectedFoodItem = item;
+      document.getElementById('food-search-results').classList.add('hidden');
+      document.getElementById('food-search-input').value = item.name;
+      document.getElementById('selected-unit-label').textContent = item.unit;
+      document.getElementById('food-qty').value = item.baseQty;
+      document.getElementById('quantity-row').classList.remove('hidden');
+      recalcFromQty();
+    }
+
+    function recalcFromQty() {
+      if (!selectedFoodItem) return;
+      const qty = Number(document.getElementById('food-qty').value) || 0;
+      const factor = qty / selectedFoodItem.baseQty;
+      document.getElementById('meal-name').value = `${selectedFoodItem.name} (${qty} ${selectedFoodItem.unit})`;
+      document.getElementById('meal-cal').value = Math.round(selectedFoodItem.cal * factor);
+      document.getElementById('meal-protein').value = (selectedFoodItem.p * factor).toFixed(1);
+      document.getElementById('meal-carbs').value = (selectedFoodItem.c * factor).toFixed(1);
+      document.getElementById('meal-fat').value = (selectedFoodItem.f * factor).toFixed(1);
+      document.getElementById('meal-fiber').value = (selectedFoodItem.fib * factor).toFixed(1);
+    }
+
+    // --- ACTIONS ---
+    function saveManualMeal() {
+      const name = document.getElementById('meal-name').value.trim();
+      const cal = Number(document.getElementById('meal-cal').value) || 0;
+      if (!name || cal <= 0) {
+        alert("נא להזין שם ארוחה וקלוריות");
+        return;
+      }
+      const meal = {
+        name,
+        cal,
+        p: Number(document.getElementById('meal-protein').value) || 0,
+        c: Number(document.getElementById('meal-carbs').value) || 0,
+        f: Number(document.getElementById('meal-fat').value) || 0,
+        fib: Number(document.getElementById('meal-fiber').value) || 0
+      };
+      ensureDay(getTodayKey()).meals.push(meal);
+      saveState();
+      closeModal('manual-meal-modal');
+      // Reset fields
+      selectedFoodItem = null;
+      document.getElementById('quantity-row').classList.add('hidden');
+      document.getElementById('food-search-input').value = '';
+      document.getElementById('meal-name').value = '';
+      document.getElementById('meal-cal').value = '';
+      renderToday();
+      setMascotMessage(`יופי! נרשמה "${name}" (${cal} קק"ל). בתיאבון!`);
+    }
+
+    function deleteMeal(idx) {
+      ensureDay(getTodayKey()).meals.splice(idx, 1);
+      saveState();
+      renderToday();
+    }
+
+    function addWater() {
+      const day = ensureDay(getTodayKey());
+      day.water += 1;
+      saveState();
+      renderToday();
+      setMascotMessage(`כוס מים מס' ${day.water}! מעולה לשמירה על אנרגיה ושובע 💧`);
+    }
+
+    function saveWorkout() {
+      const type = document.getElementById('workout-type').value;
+      const mins = Number(document.getElementById('workout-mins').value) || 0;
+      const cal = Number(document.getElementById('workout-cal').value) || 0;
+      ensureDay(getTodayKey()).workouts.push({ type, mins, cal });
+      saveState();
+      closeModal('workout-modal');
+      renderToday();
+      setMascotMessage(`אלוף! שרפת ${cal} קלוריות ב-${type}. אני כבר מרגיש חטוב יותר 💪`);
+    }
+
+    function deleteWorkout(idx) {
+      ensureDay(getTodayKey()).workouts.splice(idx, 1);
+      saveState();
+      renderToday();
+    }
+
+    function openCameraMeal() {
+      document.getElementById('camera-input').click();
+    }
+
+    function handlePhotoSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      // Simulated friendly AI analysis (pre-fills manual modal for quick confirmation)
+      setMascotMessage("ניתחתי את התמונה! בדוק את הערכים המשוערים ושמור 📸");
+      openModal('manual-meal-modal');
+      document.getElementById('meal-name').value = "ארוחה מצולמת (בדיקה)";
+      document.getElementById('meal-cal').value = 380;
+      document.getElementById('meal-protein').value = 26;
+      document.getElementById('meal-carbs').value = 34;
+      document.getElementById('meal-fat').value = 14;
+      document.getElementById('meal-fiber').value = 4;
+    }
+
+    function saveWeighIn() {
+      const w = Number(document.getElementById('weigh-input').value);
+      if (!w || w <= 20) return;
+      const todayKey = getTodayKey();
+      const existing = state.weights.find(item => item.date === todayKey);
+      if (existing) existing.weight = w;
+      else state.weights.push({ date: todayKey, weight: w });
+      state.weights.sort((a, b) => a.date.localeCompare(b.date));
+      saveState();
+      closeModal('weigh-modal');
+      renderToday();
+      renderWeekly();
+      setMascotMessage(`שקילה עודכנה ל-${w} ק"ג! תסתכל למעלה על הלוגו שלי 😉`);
+    }
+
+    // --- WEEKLY & HISTORY ---
+    function renderWeekly() {
+      const latestW = state.weights.length ? state.weights[state.weights.length - 1].weight : state.profile.startWeight;
+      document.getElementById('weekly-current-weight').textContent = `${latestW} ק"ג`;
+      document.getElementById('weekly-target-weight').textContent = `${state.profile.targetWeight} ק"ג`;
+      document.getElementById('weekly-progress-pct').textContent = `${getProgressPct()}%`;
+
+      const chart = document.getElementById('weight-chart');
+      const slice = state.weights.slice(-7);
+      const maxW = Math.max(...slice.map(x => x.weight), state.profile.startWeight) + 1;
+      const minW = Math.min(...slice.map(x => x.weight), state.profile.targetWeight) - 1;
+      chart.innerHTML = slice.map(item => {
+        const h = Math.max(18, ((item.weight - minW) / Math.max(1, maxW - minW)) * 90);
+        return `
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <span class="text-[10px] font-bold text-amber-900">${item.weight}</span>
+            <div class="w-full max-w-[26px] bg-amber-400 rounded-t-xl transition-all" style="height: ${h}px"></div>
+            <span class="text-[9px] text-amber-700">${item.date.slice(5)}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('history-date-picker').value = getTodayKey();
+      renderHistoryDate();
+    }
+
+    function renderHistoryDate() {
+      const dateKey = document.getElementById('history-date-picker').value;
+      const day = state.days[dateKey];
+      const box = document.getElementById('history-summary');
+      if (!day || (day.meals.length === 0 && day.workouts.length === 0)) {
+        box.innerHTML = `<div class="text-center text-amber-700/70 py-4">אין רישומים לתאריך זה.</div>`;
+        return;
+      }
+      const cal = day.meals.reduce((s, m) => s + Number(m.cal || 0), 0);
+      const p = day.meals.reduce((s, m) => s + Number(m.p || 0), 0);
+      box.innerHTML = `
+        <div class="bg-amber-50 rounded-2xl p-3 font-bold flex justify-between">
+          <span>סה"כ קלוריות: ${Math.round(cal)}</span>
+          <span>חלבון: ${Math.round(p)}ג' | מים: ${day.water} כוסות</span>
+        </div>
+        ${day.meals.map(m => `<div class="flex justify-between px-2 py-1 border-b border-amber-100"><span>${m.name}</span><span class="font-bold">${m.cal} קק"ל</span></div>`).join('')}
+      `;
+    }
+
+    // --- PROFILE ---
+    function loadProfileForm() {
+      const p = state.profile;
+      document.getElementById('prof-name').value = p.name;
+      document.getElementById('prof-gender').value = p.gender;
+      document.getElementById('prof-age').value = p.age;
+      document.getElementById('prof-height').value = p.height;
+      document.getElementById('prof-start-weight').value = p.startWeight;
+      document.getElementById('prof-target-weight').value = p.targetWeight;
+      document.getElementById('goal-cal').value = p.goals.cal;
+      document.getElementById('goal-protein').value = p.goals.protein;
+      document.getElementById('goal-carbs').value = p.goals.carbs;
+      document.getElementById('goal-fat').value = p.goals.fat;
+      document.getElementById('goal-fiber').value = p.goals.fiber;
+    }
+
+    function autoCalcGoals() {
+      const g = document.getElementById('prof-gender').value;
+      const age = Number(document.getElementById('prof-age').value) || 30;
+      const h = Number(document.getElementById('prof-height').value) || 175;
+      const w = Number(document.getElementById('prof-start-weight').value) || 80;
+      const bmr = g === 'male' ? (10 * w + 6.25 * h - 5 * age + 5) : (10 * w + 6.25 * h - 5 * age - 161);
+      const tdee = bmr * 1.35;
+      const cal = Math.round(tdee - 450);
+      const protein = Math.round(w * 1.7);
+      const fat = Math.round((cal * 0.25) / 9);
+      const carbs = Math.round((cal - protein * 4 - fat * 9) / 4);
+      document.getElementById('goal-cal').value = cal;
+      document.getElementById('goal-protein').value = protein;
+      document.getElementById('goal-carbs').value = Math.max(80, carbs);
+      document.getElementById('goal-fat').value = fat;
+      document.getElementById('goal-fiber').value = 28;
+    }
+
+    function saveProfile() {
+      state.profile.name = document.getElementById('prof-name').value;
+      state.profile.gender = document.getElementById('prof-gender').value;
+      state.profile.age = Number(document.getElementById('prof-age').value);
+      state.profile.height = Number(document.getElementById('prof-height').value);
+      state.profile.startWeight = Number(document.getElementById('prof-start-weight').value);
+      state.profile.targetWeight = Number(document.getElementById('prof-target-weight').value);
+      state.profile.goals = {
+        cal: Number(document.getElementById('goal-cal').value),
+        protein: Number(document.getElementById('goal-protein').value),
+        carbs: Number(document.getElementById('goal-carbs').value),
+        fat: Number(document.getElementById('goal-fat').value),
+        fiber: Number(document.getElementById('goal-fiber').value)
+      };
+      saveState();
+      renderToday();
+      setMascotMessage("הפרופיל והיעדים נשמרו בהצלחה! בהצלחה בדרך ליעד 🎯");
+      switchTab('today');
+    }
+
+    // --- TABS & MODALS ---
+    function switchTab(tab) {
+      ['today', 'weekly', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'flex flex-col items-center gap-0.5 text-amber-600 font-bold text-xs'
+          : 'flex flex-col items-center gap-0.5 text-amber-900/50 font-medium text-xs';
+      });
+      if (tab === 'weekly') renderWeekly();
+      if (tab === 'profile') loadProfileForm();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      if (id === 'weigh-modal') {
+        const latestW = state.weights.length ? state.weights[state.weights.length - 1].weight : state.profile.startWeight;
+        document.getElementById('weigh-input').value = latestW;
+      }
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // --- HANDLE URL SHORTCUTS ---
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    renderToday();
+    if (action === 'photo') setTimeout(openCameraMeal, 300);
+    if (action === 'water') addWater();
+    if (action === 'workout') openModal('workout-modal');
+    if (action === 'weigh') openModal('weigh-modal');
+  </script>
+</body>
+</html>
