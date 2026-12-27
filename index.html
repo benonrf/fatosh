@@ -32,6 +32,8 @@
       border: 1px solid #E2E8F0;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen pb-24 select-none">
@@ -61,6 +63,14 @@
         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
         <span id="mascot-message" class="leading-snug">ברוך הבא! אפשר לצלם, לכתוב תיאור חופשי, או לשלב ביניהם.</span>
       </div>
+    </div>
+    <!-- Scrollable Top Calendar Strip -->
+    <div class="max-w-md mx-auto mt-2.5 pt-2 border-t border-slate-100">
+      <div class="flex items-center justify-between mb-1.5 px-0.5">
+        <span id="calendar-selected-label" class="text-[11px] font-bold text-slate-700">היום</span>
+        <button type="button" id="calendar-jump-today" onclick="selectActiveDate(getRealTodayKey())" class="hidden text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full active:scale-95 transition">חזור להיום</button>
+      </div>
+      <div id="top-calendar-strip" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" dir="ltr"></div>
     </div>
   </header>
 
@@ -187,7 +197,7 @@
           <div class="bg-emerald-50 rounded-xl p-2.5"><div class="text-[10px] text-emerald-700 font-bold">יעד</div><div id="weekly-target-weight" class="text-sm font-black text-emerald-700">--</div></div>
           <div class="bg-blue-50 rounded-xl p-2.5"><div class="text-[10px] text-blue-700 font-bold">התקדמות</div><div id="weekly-progress-pct" class="text-sm font-black text-blue-700">0%</div></div>
         </div>
-        <div id="weight-chart" class="h-32 flex items-end justify-around gap-1 bg-slate-50 rounded-2xl p-3 border border-slate-100"></div>
+        <div id="weight-chart" class="h-40 bg-slate-50 rounded-2xl p-2 border border-slate-100 flex items-center justify-center"></div>
       </section>
 
       <!-- Weekly Target vs Actual (Cumulative & Non-Cumulative) -->
@@ -202,7 +212,25 @@
         <div id="weekly-stats-summary" class="space-y-2.5 text-xs"></div>
       </section>
 
-      <!-- Daily Breakdown (Non-cumulative per day) -->
+      <!-- Daily Calories Bar Chart: Actual vs Plan -->
+      <section class="pro-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-bold text-slate-900 text-sm">גרף קלוריות: בפועל מול תכנית</h2>
+          <div class="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold shrink-0">
+            <button type="button" id="calchart-mode-daily" onclick="setCalChartMode('daily')" class="px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">יומי</button>
+            <button type="button" id="calchart-mode-cum" onclick="setCalChartMode('cum')" class="px-2 py-1 rounded-md text-slate-500 transition">מצטבר</button>
+            <button type="button" id="calchart-mode-avg" onclick="setCalChartMode('avg')" class="px-2 py-1 rounded-md text-slate-500 transition">ממוצע</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 text-[10px] font-bold text-slate-600">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 inline-block"></span> תכנית (יעד)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span> בפועל (תקין)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-red-500 inline-block"></span> בפועל (חריגה)</span>
+        </div>
+        <div id="calories-bar-chart" class="h-44 flex items-end justify-around gap-1.5 bg-slate-50 rounded-2xl p-3 border border-slate-100"></div>
+      </section>
+
+            <!-- Daily Breakdown (Non-cumulative per day) -->
       <section class="pro-card rounded-3xl p-4 space-y-3">
         <h2 class="font-bold text-slate-900 text-sm">פירוט יומי לא מצטבר (7 ימים אחרונים)</h2>
         <div id="weekly-daily-breakdown" class="space-y-2 text-xs"></div>
@@ -479,7 +507,9 @@
       { keys: ['חומוס'], label: 'חומוס', q: 'כמה חומוס?', opts: [{ t: 'מריחה דקה', cal: 45, p: 1.5, c: 4, f: 2.5, fib: 1 }, { t: 'כף גדושה', cal: 100, p: 3.5, c: 9, f: 5.5, fib: 2 }], defaultIdx: 1 }
     ];
 
-    const getTodayKey = () => new Date().toISOString().split('T')[0];
+    const getRealTodayKey = () => new Date().toISOString().split('T')[0];
+    let activeDateKey = getRealTodayKey();
+    const getTodayKey = () => activeDateKey;
     const createEmptyUser = (id, name, pin = "") => ({
       id, name, pin,
       profile: {
@@ -578,6 +608,7 @@
         listEl.innerHTML += `<div class="flex items-center justify-between bg-emerald-50/70 rounded-xl p-3 border border-emerald-100"><div class="font-bold text-xs text-emerald-900">🏃 ${w.type} (${w.mins} דק')</div><div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700 text-xs">-${w.cal} קק"ל</span><button onclick="deleteWorkout(${i})" class="text-xs text-emerald-500">✕</button></div></div>`;
       });
       renderMascot();
+      renderTopCalendar();
     }
     function updateMacroBar(k, v, g) {
       document.getElementById(`macro-${k}-val`).textContent = Math.round(v);
@@ -1084,14 +1115,161 @@
       alert('הגדרות האפליקציה נשמרו בהצלחה.');
     }
 
+    function renderTopCalendar() {
+      const strip = document.getElementById('top-calendar-strip');
+      if (!strip) return;
+      const st = getState();
+      const goalCal = st.profile.goals.cal || 1800;
+      const realToday = getRealTodayKey();
+      const dayNames = ['א'', 'ב'', 'ג'', 'ד'', 'ה'', 'ו'', 'ש''];
+      const daysHtml = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        const dayData = st.days[key];
+        const eaten = dayData ? dayData.meals.reduce((s, m) => s + Number(m.cal || 0), 0) : 0;
+        const burned = dayData ? dayData.workouts.reduce((s, w) => s + Number(w.cal || 0), 0) : 0;
+        const budget = goalCal + burned;
+        let dotColor = 'bg-slate-200';
+        if (eaten > 0) {
+          dotColor = eaten <= budget ? 'bg-emerald-500' : 'bg-red-500';
+        }
+        const isSelected = key === activeDateKey;
+        const isToday = key === realToday;
+        daysHtml.push(`
+          <button type="button" onclick="selectActiveDate('${key}')" data-date="${key}"
+            class="shrink-0 w-11 py-1.5 rounded-xl flex flex-col items-center gap-0.5 border transition active:scale-95 ${
+              isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-sm' :
+              isToday ? 'bg-blue-50 text-blue-700 border-blue-200' :
+              'bg-white text-slate-700 border-slate-200'
+            }">
+            <span class="text-[9px] font-bold opacity-75">${dayNames[d.getDay()]}</span>
+            <span class="text-xs font-black">${d.getDate()}</span>
+            <span class="w-1.5 h-1.5 rounded-full ${isSelected && eaten === 0 ? 'bg-slate-500' : dotColor}"></span>
+          </button>`);
+      }
+      strip.innerHTML = daysHtml.join('');
+      const selBtn = strip.querySelector(`[data-date="${activeDateKey}"]`);
+      if (selBtn) selBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+      const labelEl = document.getElementById('calendar-selected-label');
+      const jumpBtn = document.getElementById('calendar-jump-today');
+      if (labelEl && jumpBtn) {
+        if (activeDateKey === realToday) {
+          labelEl.textContent = 'היום (' + realToday.slice(5) + ')';
+          jumpBtn.classList.add('hidden');
+        } else {
+          labelEl.textContent = 'מתעד תאריך: ' + activeDateKey.slice(5);
+          jumpBtn.classList.remove('hidden');
+        }
+      }
+    }
+
+    function selectActiveDate(dateKey) {
+      activeDateKey = dateKey;
+      renderToday();
+    }
+
+    let calChartMode = 'daily';
+    function setCalChartMode(mode) {
+      calChartMode = mode;
+      ['daily', 'cum', 'avg'].forEach(m => {
+        const btn = document.getElementById(`calchart-mode-${m}`);
+        if (btn) {
+          btn.className = m === mode
+            ? 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+            : 'px-2 py-1 rounded-md text-slate-500 transition';
+        }
+      });
+      renderCaloriesBarChart();
+    }
+
+    function renderCaloriesBarChart() {
+      const box = document.getElementById('calories-bar-chart');
+      if (!box) return;
+      const st = getState();
+      const g = st.profile.goals;
+      const keys = getLast7DaysKeys();
+      let cumActual = 0, cumPlan = 0, activeCount = 0;
+
+      const items = keys.map((k, idx) => {
+        const day = st.days[k] || { meals: [], workouts: [] };
+        const eaten = day.meals.reduce((s, m) => s + Number(m.cal || 0), 0);
+        const burned = day.workouts.reduce((s, w) => s + Number(w.cal || 0), 0);
+        const plan = g.cal + burned;
+        cumActual += eaten;
+        cumPlan += plan;
+        if (eaten > 0) activeCount++;
+
+        let actualVal = eaten;
+        let planVal = plan;
+        if (calChartMode === 'cum') {
+          actualVal = cumActual;
+          planVal = cumPlan;
+        } else if (calChartMode === 'avg') {
+          actualVal = Math.round(cumActual / Math.max(1, activeCount || (idx + 1)));
+          planVal = Math.round(cumPlan / (idx + 1));
+        }
+        return { date: k, actual: Math.round(actualVal), plan: Math.round(planVal) };
+      });
+
+      const maxVal = Math.max(...items.map(it => Math.max(it.actual, it.plan)), g.cal, 100);
+      box.innerHTML = items.map(it => {
+        const pH = Math.max(4, Math.round((it.plan / maxVal) * 105));
+        const aH = it.actual > 0 ? Math.max(4, Math.round((it.actual / maxVal) * 105)) : 2;
+        const over = it.actual > it.plan;
+        const aColor = it.actual === 0 ? 'bg-slate-200' : (over ? 'bg-red-500' : 'bg-blue-600');
+        return `
+          <div class="flex flex-col items-center gap-1 flex-1 min-w-0">
+            <span class="text-[9px] font-bold ${over ? 'text-red-600' : 'text-slate-700'} truncate">${it.actual > 0 ? it.actual : '-'}</span>
+            <div class="flex items-end gap-0.5 h-[108px]">
+              <div class="w-2.5 bg-slate-300 rounded-t-sm transition-all duration-500" style="height:${pH}px" title="תכנית: ${it.plan}"></div>
+              <div class="w-2.5 ${aColor} rounded-t-sm transition-all duration-500" style="height:${aH}px" title="בפועל: ${it.actual}"></div>
+            </div>
+            <span class="text-[9px] text-slate-400">${it.date.slice(5)}</span>
+          </div>`;
+      }).join('');
+    }
+
     function renderWeekly() {
       const st = getState(), cur = st.weights.length ? st.weights[st.weights.length - 1].weight : st.profile.startWeight;
       document.getElementById('weekly-current-weight').textContent = `${cur} ק"ג`;
       document.getElementById('weekly-target-weight').textContent = `${st.profile.targetWeight} ק"ג`;
       document.getElementById('weekly-progress-pct').textContent = `${getProgressPct()}%`;
-      const slice = st.weights.slice(-7), maxW = Math.max(...slice.map(x=>x.weight), st.profile.startWeight)+1, minW = Math.min(...slice.map(x=>x.weight), st.profile.targetWeight)-1;
-      document.getElementById('weight-chart').innerHTML = slice.map(it => `<div class="flex flex-col items-center gap-1 flex-1"><span class="text-[10px] font-bold">${it.weight}</span><div class="w-full max-w-[24px] bg-blue-600 rounded-t-lg" style="height:${Math.max(16,((it.weight-minW)/Math.max(1,maxW-minW))*85)}px"></div><span class="text-[9px] text-slate-400">${it.date.slice(5)}</span></div>`).join('');
+      const slice = st.weights.slice(-10);
+      const wBox = document.getElementById('weight-chart');
+      if (!slice.length) {
+        wBox.innerHTML = `<div class="text-xs text-slate-400">אין נתוני שקילה עדיין.</div>`;
+      } else {
+        const wVals = slice.map(x => Number(x.weight));
+        const maxW = Math.max(...wVals, st.profile.targetWeight) + 0.8;
+        const minW = Math.min(...wVals, st.profile.targetWeight) - 0.8;
+        const span = Math.max(1, maxW - minW);
+        const W = 320, H = 128, padX = 22, padTop = 22, padBot = 24;
+        const stepX = slice.length > 1 ? (W - padX * 2) / (slice.length - 1) : 0;
+        const pts = slice.map((it, idx) => {
+          const x = slice.length > 1 ? padX + idx * stepX : W / 2;
+          const y = padTop + (1 - (Number(it.weight) - minW) / span) * (H - padTop - padBot);
+          return { x, y, w: it.weight, d: it.date.slice(5) };
+        });
+        const polyPoints = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const targetY = padTop + (1 - (st.profile.targetWeight - minW) / span) * (H - padTop - padBot);
+        const dotsSvg = pts.map(p => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#0F172A">${p.w}</text>
+          <text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8.5" fill="#64748B">${p.d}</text>
+        `).join('');
+        wBox.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
+            <line x1="${padX}" y1="${targetY.toFixed(1)}" x2="${W - padX}" y2="${targetY.toFixed(1)}" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <text x="${W - padX}" y="${Math.max(10, targetY - 4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="#059669">יעד ${st.profile.targetWeight}</text>
+            ${slice.length > 1 ? `<polyline fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${polyPoints}"/>` : ''}
+            ${dotsSvg}
+          </svg>`;
+      }
       renderWeeklyStats();
+      renderCaloriesBarChart();
       document.getElementById('history-date-picker').value = getTodayKey(); renderHistoryDate();
     }
     function renderHistoryDate() {
