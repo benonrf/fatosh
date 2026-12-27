@@ -290,7 +290,7 @@
     <div id="tab-settings" class="hidden space-y-3.5">
       <section class="pro-card rounded-3xl p-4 space-y-3 text-xs">
         <h2 class="font-bold text-indigo-700 text-sm flex items-center gap-1">✨ הגדרות Gemini AI (מפתח אישי)</h2>
-        <p class="text-[11px] text-slate-500">לכל משתמש מפתח Gemini API אישי שנשמר רק בפרופיל שלו במכשיר (מודל <span class="font-mono">gemini-3.8-flash</span>).</p>
+        <p class="text-[11px] text-slate-500">לכל משתמש מפתח Gemini API אישי שנשמר רק בפרופיל שלו במכשיר (מודל <span class="font-mono">gemini-2.0-flash</span>).</p>
         <input type="password" id="prof-gemini-key" placeholder="הדבק מפתח AIza..." class="w-full rounded-xl border border-indigo-200 px-3 py-2 bg-indigo-50/30 text-left" dir="ltr">
         <div class="flex gap-2">
           <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2 rounded-xl active:scale-95 transition">🔑 קבל מפתח בגוגל</a>
@@ -494,7 +494,19 @@
       { name: "יוגורט פרו 20ג'", unit: "גביע", baseQty: 1, cal: 135, p: 20, c: 9, f: 1.5, fib: 0 },
       { name: "לחם כוסמין (פרוסה)", unit: "פרוסה", baseQty: 1, cal: 80, p: 3.5, c: 14, f: 1, fib: 2.5 },
       { name: "אבוקדו", unit: "גרם", baseQty: 100, cal: 160, p: 2, c: 8.5, f: 14.7, fib: 6.7 },
-      { name: "סלט ירקות", unit: "גרם", baseQty: 100, cal: 25, p: 1, c: 5, f: 0.2, fib: 1.8 }
+      { name: "סלט ירקות", unit: "גרם", baseQty: 100, cal: 25, p: 1, c: 5, f: 0.2, fib: 1.8 },
+      { name: "נס קפה עם חלב (כוס)", unit: "כוס", baseQty: 1, cal: 55, p: 3, c: 4.5, f: 2.5, fib: 0 },
+      { name: "קפה הפוך / לאטה", unit: "כוס", baseQty: 1, cal: 110, p: 6, c: 9, f: 5, fib: 0 },
+      { name: "קפה שחור / אספרסו", unit: "כוס", baseQty: 1, cal: 5, p: 0.2, c: 0.8, f: 0, fib: 0 },
+      { name: "חלב 3%", unit: "מ\"ל", baseQty: 100, cal: 60, p: 3.3, c: 4.8, f: 3, fib: 0 },
+      { name: "חלב 1%", unit: "מ\"ל", baseQty: 100, cal: 41, p: 3.4, c: 5, f: 1, fib: 0 },
+      { name: "גבינה לבנה 5%", unit: "גרם", baseQty: 100, cal: 98, p: 9, c: 4, f: 5, fib: 0 },
+      { name: "חביתה מ-2 ביצים", unit: "מנה", baseQty: 1, cal: 185, p: 12.6, c: 1.2, f: 14, fib: 0 },
+      { name: "טוסט גבינה צהובה", unit: "מנה", baseQty: 1, cal: 280, p: 14, c: 28, f: 12, fib: 2 },
+      { name: "תפוח בינוני", unit: "יחידה", baseQty: 1, cal: 80, p: 0.4, c: 21, f: 0.2, fib: 3.5 },
+      { name: "בננה בינונית", unit: "יחידה", baseQty: 1, cal: 105, p: 1.3, c: 27, f: 0.4, fib: 3 },
+      { name: "אורז מבושל", unit: "גרם", baseQty: 100, cal: 130, p: 2.7, c: 28, f: 0.3, fib: 0.4 },
+      { name: "שיבולת שועל (יבשה)", unit: "גרם", baseQty: 100, cal: 389, p: 16.9, c: 66.3, f: 6.9, fib: 10.6 }
     ];
 
     const SMART_INGREDIENTS = [
@@ -505,7 +517,17 @@
       { keys: ['גבינה', 'צהובה'], label: 'גבינה צהובה', q: 'סוג וכמות הגבינה?', opts: [{ t: 'פרוסה 9%', cal: 50, p: 7, c: 0.5, f: 2.2, fib: 0 }, { t: 'פרוסה רגילה 28%', cal: 90, p: 6.5, c: 0.5, f: 7, fib: 0 }, { t: '2 פרוסות רגילות', cal: 180, p: 13, c: 1, f: 14, fib: 0 }], defaultIdx: 1 },
       { keys: ['כרוב', 'סלט כרוב'], label: 'סלט כרוב', q: 'איזה סוג סלט כרוב?', opts: [{ t: 'כרוב לימון/טבעי', cal: 25, p: 1, c: 5, f: 0.2, fib: 1.8 }, { t: 'כרוב עם מיונז (קולסלאו)', cal: 110, p: 1, c: 7, f: 8.5, fib: 1.8 }], defaultIdx: 0 },
       { keys: ['טחינה'], label: 'טחינה', q: 'כמה טחינה?', opts: [{ t: 'כפית', cal: 35, p: 1, c: 1, f: 3, fib: 0.5 }, { t: 'כף', cal: 95, p: 3, c: 3, f: 8, fib: 1.5 }, { t: '2 כפות', cal: 190, p: 6, c: 6, f: 16, fib: 3 }], defaultIdx: 1 },
-      { keys: ['חומוס'], label: 'חומוס', q: 'כמה חומוס?', opts: [{ t: 'מריחה דקה', cal: 45, p: 1.5, c: 4, f: 2.5, fib: 1 }, { t: 'כף גדושה', cal: 100, p: 3.5, c: 9, f: 5.5, fib: 2 }], defaultIdx: 1 }
+      { keys: ['חומוס'], label: 'חומוס', q: 'כמה חומוס?', opts: [{ t: 'מריחה דקה', cal: 45, p: 1.5, c: 4, f: 2.5, fib: 1 }, { t: 'כף גדושה', cal: 100, p: 3.5, c: 9, f: 5.5, fib: 2 }], defaultIdx: 1 },
+      { keys: ['נס קפה', 'נס', 'קפה הפוך', 'הפוך', 'לאטה', 'קפה'], label: 'קפה', q: 'איך הוכן הקפה?', opts: [{ t: 'שחור / מים בלבד', cal: 5, p: 0.2, c: 0.5, f: 0, fib: 0 }, { t: 'נס קפה עם מעט חלב', cal: 35, p: 2, c: 3, f: 1.5, fib: 0 }, { t: 'נס קפה על בסיס חלב / הפוך', cal: 85, p: 5, c: 7, f: 4, fib: 0 }, { t: 'הפוך גדול', cal: 130, p: 7, c: 11, f: 6, fib: 0 }], defaultIdx: 1 },
+      { keys: ['סוכר'], label: 'סוכר', q: 'כמה כפיות סוכר?', opts: [{ t: 'כפית אחת', cal: 20, p: 0, c: 5, f: 0, fib: 0 }, { t: '2 כפיות', cal: 40, p: 0, c: 10, f: 0, fib: 0 }], defaultIdx: 0 },
+      { keys: ['חלב'], label: 'חלב', q: 'כמה חלב?', opts: [{ t: 'שלולית / רבע כוס', cal: 30, p: 1.6, c: 2.4, f: 1.5, fib: 0 }, { t: 'חצי כוס (100 מ"ל)', cal: 60, p: 3.3, c: 4.8, f: 3, fib: 0 }, { t: 'כוס מלאה (200 מ"ל)', cal: 120, p: 6.6, c: 9.6, f: 6, fib: 0 }], defaultIdx: 0 },
+      { keys: ['ביצה', 'ביצים', 'חביתה', 'עין', 'מקושקשת'], label: 'ביצים', q: 'כמה ביצים?', opts: [{ t: 'ביצה אחת', cal: 78, p: 6.3, c: 0.6, f: 5.3, fib: 0 }, { t: '2 ביצים', cal: 156, p: 12.6, c: 1.2, f: 10.6, fib: 0 }, { t: '3 ביצים', cal: 234, p: 18.9, c: 1.8, f: 15.9, fib: 0 }], defaultIdx: 1 },
+      { keys: ['לחם', 'פרוסת לחם', 'טוסט'], label: 'לחם', q: 'כמה פרוסות לחם?', opts: [{ t: 'פרוסה אחת', cal: 80, p: 3.5, c: 14, f: 1, fib: 2 }, { t: '2 פרוסות', cal: 160, p: 7, c: 28, f: 2, fib: 4 }], defaultIdx: 0 },
+      { keys: ['קוטג', "קוטג'"], label: "קוטג'", q: "כמות קוטג'?", opts: [{ t: '2 כפות (50 ג')', cal: 48, p: 5.5, c: 1.2, f: 2.5, fib: 0 }, { t: 'חצי גביע (125 ג')', cal: 120, p: 13.8, c: 3.1, f: 6.3, fib: 0 }, { t: 'גביע שלם (250 ג')', cal: 240, p: 27.5, c: 6.2, f: 12.5, fib: 0 }], defaultIdx: 1 },
+      { keys: ['יוגורט', 'פרו'], label: 'יוגורט', q: 'איזה יוגורט?', opts: [{ t: 'יוגורט רגיל 3%', cal: 100, p: 6, c: 7, f: 5, fib: 0 }, { t: 'יוגורט חלבון PRO', cal: 135, p: 20, c: 9, f: 1.5, fib: 0 }], defaultIdx: 1 },
+      { keys: ['אבוקדו'], label: 'אבוקדו', q: 'כמה אבוקדו?', opts: [{ t: 'רבע אבוקדו', cal: 60, p: 0.8, c: 3, f: 5.5, fib: 2.5 }, { t: 'חצי אבוקדו', cal: 120, p: 1.5, c: 6, f: 11, fib: 5 }, { t: 'אבוקדו שלם', cal: 240, p: 3, c: 12, f: 22, fib: 10 }], defaultIdx: 1 },
+      { keys: ['תפוח'], label: 'תפוח', q: 'גודל התפוח?', opts: [{ t: 'קטן', cal: 65, p: 0.3, c: 17, f: 0.2, fib: 3 }, { t: 'בינוני', cal: 85, p: 0.4, c: 22, f: 0.2, fib: 3.5 }], defaultIdx: 1 },
+      { keys: ['בננה'], label: 'בננה', q: 'גודל הבננה?', opts: [{ t: 'קטנה', cal: 85, p: 1, c: 22, f: 0.3, fib: 2.5 }, { t: 'בינונית', cal: 105, p: 1.3, c: 27, f: 0.4, fib: 3 }], defaultIdx: 1 }
     ];
 
     const getRealTodayKey = () => new Date().toISOString().split('T')[0];
@@ -654,7 +676,9 @@
       }
       currentSmartQuestions = [];
       currentSmartSelections = [];
+      const hasCoffee = ['נס קפה', 'קפה הפוך', 'הפוך', 'לאטה', 'קפה'].some(k => text.includes(k));
       SMART_INGREDIENTS.forEach(ing => {
+        if (hasCoffee && ing.label === 'חלב') return;
         if (ing.keys.some(k => text.includes(k))) {
           let def = ing.defaultIdx;
           if (ing.label === 'באגט' && text.includes('רבע')) def = 0;
@@ -735,10 +759,18 @@
         if (base64Image) {
           parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Image } });
         }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts }] })
-        });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 18000);
+        let res;
+        try {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts }] }),
+            signal: controller.signal
+          });
+        } finally {
+          clearTimeout(timer);
+        }
         const data = await res.json().catch(() => ({}));
         const errStatus = data?.error?.status || "";
         const errMsg = (data?.error?.message || "").toLowerCase();
@@ -1096,13 +1128,13 @@
       const key = (document.getElementById('prof-gemini-key').value || '').trim();
       if (!key) { alert('נא להזין מפתח API קודם.'); return; }
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${key}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: 'ענה במילה אחת: תקין' }] }] })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        alert('המפתח תקין ועובד עם gemini-3.8-flash! ✅');
+        alert('המפתח תקין ועובד עם gemini-2.0-flash! ✅');
       } catch (e) {
         alert('המפתח לא עבר בדיקה:\n' + (e.message || 'שגיאה לא ידועה'));
       }
@@ -1157,11 +1189,17 @@
       const labelEl = document.getElementById('calendar-selected-label');
       const jumpBtn = document.getElementById('calendar-jump-today');
       if (labelEl && jumpBtn) {
+        const formatHebDate = (key) => {
+          const parts = key.split('-');
+          const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          const dNames = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
+          return `יום ${dNames[dt.getDay()]}, ${parts[2]}/${parts[1]}/${parts[0]}`;
+        };
         if (activeDateKey === realToday) {
-          labelEl.textContent = 'היום (' + realToday.slice(5) + ')';
+          labelEl.textContent = 'היום • ' + formatHebDate(realToday);
           jumpBtn.classList.add('hidden');
         } else {
-          labelEl.textContent = 'מתעד תאריך: ' + activeDateKey.slice(5);
+          labelEl.textContent = 'מתעד • ' + formatHebDate(activeDateKey);
           jumpBtn.classList.remove('hidden');
         }
       }
