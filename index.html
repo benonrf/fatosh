@@ -53,6 +53,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button onclick="forceRefreshApp()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm active:scale-95 transition" title="רענן אפליקציה">🔄</button>
         <button onclick="openModal('users-modal')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm active:scale-95 transition" title="החלף משתמש">👤</button>
         <button onclick="openModal('shortcuts-modal')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm active:scale-95 transition" title="קיצורים לאייפון">⚡</button>
       </div>
@@ -1121,7 +1122,7 @@
       const st = getState();
       const goalCal = st.profile.goals.cal || 1800;
       const realToday = getRealTodayKey();
-      const dayNames = ['א'', 'ב'', 'ג'', 'ד'', 'ה'', 'ו'', 'ש''];
+      const dayNames = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
       const daysHtml = [];
       for (let i = 29; i >= 0; i--) {
         const d = new Date();
@@ -1335,6 +1336,15 @@
       if (tab === 'weekly') renderWeekly();
       if (tab === 'profile' || tab === 'settings') loadProfileForm();
     }
+    function forceRefreshApp() {
+      const btn = event && event.currentTarget;
+      if (btn) btn.style.transform = 'rotate(360deg)';
+      setMascotMessage('מרענן וטוען את הגרסה העדכנית ביותר... 🔄');
+      const url = new URL(window.location.href);
+      url.searchParams.set('r', Date.now());
+      window.location.replace(url.toString());
+    }
+
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
       if (id === 'users-modal') renderUsersList();
