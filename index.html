@@ -45,7 +45,7 @@
         <div id="mascot-container" class="w-12 h-12 flex items-center justify-center animate-bounce-soft cursor-pointer" onclick="triggerMascotChat()"></div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-slate-900 flex items-center gap-1.5">
-            Fatוש <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">PRO</span> <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200" id="app-version-badge">v1.1.0</span>
+            Fatוש <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">PRO</span> <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200" id="app-version-badge">v1.1.1</span>
           </h1>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
             <span id="active-user-label">משתמש</span> • <span id="stage-badge" class="text-emerald-600 font-bold">מתחטב</span>
@@ -433,16 +433,22 @@
         </div>
         <div id="food-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100"></div>
       </div>
-      <div id="quantity-row" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-        <span class="font-bold text-slate-700 shrink-0">כמות:</span>
-        <div class="flex items-center gap-1.5">
-          <input type="number" step="0.5" id="food-qty" value="100" oninput="recalcFromQty()" class="w-20 rounded-lg border border-slate-300 px-2 py-1 bg-white font-bold text-center">
-          <select id="food-unit-select" onchange="recalcFromQty()" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-bold text-slate-700">
-            <option value="גרם">גרם</option>
-            <option value="יחידות">יחידות</option>
-            <option value="כוסות">כוסות</option>
-          </select>
-          <span id="selected-unit-label" class="hidden">גרם</span>
+      <div id="quantity-row" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-700 shrink-0">כמות:</span>
+          <div class="flex items-center gap-1.5">
+            <input type="number" step="0.5" min="0" id="food-qty" value="100" oninput="recalcFromQty()" class="w-20 rounded-lg border border-slate-300 px-2 py-1 bg-white font-bold text-center">
+            <select id="food-unit-select" onchange="onFoodUnitChange()" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-bold text-slate-700">
+              <option value="גרם">גרם</option>
+              <option value="יחידות">יחידות</option>
+              <option value="כוסות">כוסות</option>
+            </select>
+            <span id="selected-unit-label" class="hidden">גרם</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
+          <span id="unit-base-info" class="truncate"></span>
+          <span id="estimated-grams-badge" class="font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">≈ 100 ג'</span>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2 text-xs pt-1">
@@ -2315,7 +2321,58 @@
       return st.days[d];
     };
     let editingMealIndex = null;
-    const UNIT_DEFAULT_GRAMS = { 'גרם': 1, 'יחידות': 100, 'כוסות': 200 };
+    const UNIT_DEFAULT_GRAMS = { 'גרם': 1, 'יחידות': 100, 'כוסות': 240 };
+
+    function normalizeUnit(u) {
+      const s = String(u || 'גרם').trim();
+      if (['גרם', 'ג'', 'מ"ל', 'מל', 'g', 'ml'].includes(s)) return 'גרם';
+      if (s.includes('כוס') || s.includes('cup')) return 'כוסות';
+      if (s.includes('יח') || s.includes('פרוס') || s.includes('מנה') || s.includes('גביע') || s.includes('משולש') || s.includes('כף') || s.includes('קערה')) return 'יחידות';
+      return 'גרם';
+    }
+
+    function getGramsPerBaseUnit(item) {
+      if (!item) return 100;
+      if (typeof item.gramsPerUnit === 'number' && item.gramsPerUnit > 0) return item.gramsPerUnit;
+      const raw = String(item.unit || '');
+      const name = String(item.name || '');
+      if (normalizeUnit(raw) === 'גרם') return 1;
+      if (raw.includes('כוס')) {
+        if (name.includes('הפוך') || name.includes('לאטה') || name.includes('קפה') || name.includes('תה') || name.includes('חלב')) return 250;
+        return 200;
+      }
+      if (raw.includes('כף')) return 15;
+      if (raw.includes('פרוס')) return 30;
+      if (raw.includes('גביע')) return 200;
+      if (raw.includes('קערה')) return 250;
+      if (raw.includes('משולש')) return 120;
+      if (name.includes('ביצה')) return 60;
+      if (name.includes('שניצל')) return 130;
+      if (name.includes('פיתה')) return 85;
+      if (name.includes('לאפה')) return 150;
+      if (name.includes('באגט')) return 120;
+      if (name.includes('תפוח') || name.includes('תפוז') || name.includes('אגס')) return 150;
+      if (name.includes('בננה')) return 120;
+      if (name.includes('מלפפון') || name.includes('עגבנייה')) return 100;
+      if (name.includes('קציצה') || name.includes('פלאפל')) return 40;
+      if (name.includes('חטיף חלבון')) return 60;
+      return 100;
+    }
+
+    function onFoodUnitChange() {
+      if (!selectedFoodItem) return;
+      const unitSel = document.getElementById('food-unit-select');
+      const qtyEl = document.getElementById('food-qty');
+      const newUnit = unitSel ? unitSel.value : 'גרם';
+      const baseNorm = normalizeUnit(selectedFoodItem.unit);
+      if (newUnit === 'גרם') {
+        const gPerBase = getGramsPerBaseUnit(selectedFoodItem);
+        qtyEl.value = baseNorm === 'גרם' ? (selectedFoodItem.baseQty || 100) : Math.round((selectedFoodItem.baseQty || 1) * gPerBase);
+      } else {
+        qtyEl.value = baseNorm === newUnit ? (selectedFoodItem.baseQty || 1) : 1;
+      }
+      recalcFromQty();
+    }
 
     let selectedFoodItem = null;
     let onlineResultsCache = [];
@@ -2798,36 +2855,53 @@
     function applySelectedFood() {
       document.getElementById('food-search-results').classList.add('hidden');
       const unitSel = document.getElementById('food-unit-select');
-      const rawUnit = selectedFoodItem.unit || 'גרם';
-      if (unitSel) {
-        if (['גרם', 'יחידות', 'כוסות'].includes(rawUnit)) {
-          unitSel.value = rawUnit;
-        } else if (rawUnit.includes('יח') || rawUnit.includes('פרוס') || rawUnit.includes('מנה')) {
-          unitSel.value = 'יחידות';
-        } else if (rawUnit.includes('כוס')) {
-          unitSel.value = 'כוסות';
-        } else {
-          unitSel.value = 'גרם';
-        }
-      }
-      document.getElementById('selected-unit-label').textContent = unitSel ? unitSel.value : rawUnit;
-      document.getElementById('food-qty').value = selectedFoodItem.baseQty;
+      const normUnit = normalizeUnit(selectedFoodItem.unit);
+      if (unitSel) unitSel.value = normUnit;
+      document.getElementById('selected-unit-label').textContent = normUnit;
+      document.getElementById('food-qty').value = selectedFoodItem.baseQty || (normUnit === 'גרם' ? 100 : 1);
       document.getElementById('quantity-row').classList.remove('hidden');
       recalcFromQty();
     }
     function recalcFromQty() {
       if (!selectedFoodItem) return;
-      const qty = Number(document.getElementById('food-qty').value) || 0;
+      const qty = Math.max(0, Number(document.getElementById('food-qty').value) || 0);
       const unitSel = document.getElementById('food-unit-select');
-      const chosenUnit = unitSel ? unitSel.value : (selectedFoodItem.unit || 'גרם');
-      document.getElementById('selected-unit-label').textContent = chosenUnit;
-      const baseUnit = selectedFoodItem.unit || 'גרם';
-      let f = qty / (selectedFoodItem.baseQty || 100);
-      if (chosenUnit !== baseUnit) {
-        const mult = UNIT_DEFAULT_GRAMS[chosenUnit] || 1;
-        f = (qty * mult) / (selectedFoodItem.baseQty || 100);
+      const chosenNorm = unitSel ? unitSel.value : normalizeUnit(selectedFoodItem.unit);
+      const baseNorm = normalizeUnit(selectedFoodItem.unit);
+      const baseQty = Number(selectedFoodItem.baseQty) || (baseNorm === 'גרם' ? 100 : 1);
+      const gPerBaseUnit = getGramsPerBaseUnit(selectedFoodItem);
+      const baseTotalGrams = baseQty * gPerBaseUnit;
+
+      let totalGrams = 0;
+      let f = 0;
+      if (chosenNorm === baseNorm) {
+        // Same normalized unit (e.g. 'כוס' == 'כוסות', 'יחידה' == 'יחידות', 'גרם' == 'גרם')
+        f = qty / baseQty;
+        totalGrams = qty * gPerBaseUnit;
+      } else {
+        // Cross-unit conversion via grams
+        const chosenGramsEach = chosenNorm === 'גרם'
+          ? 1
+          : (chosenNorm === 'כוסות' ? 240 : (gPerBaseUnit > 1 ? gPerBaseUnit : 100));
+        totalGrams = qty * chosenGramsEach;
+        f = totalGrams / Math.max(1, baseTotalGrams);
       }
-      document.getElementById('meal-name').value = `${selectedFoodItem.name} (${qty} ${chosenUnit})`;
+
+      document.getElementById('selected-unit-label').textContent = chosenNorm;
+      const baseInfoEl = document.getElementById('unit-base-info');
+      if (baseInfoEl) {
+        const rawUnit = selectedFoodItem.unit || 'גרם';
+        baseInfoEl.textContent = baseNorm === 'גרם'
+          ? `בסיס: ${baseQty} ${rawUnit}`
+          : `בסיס: ${baseQty} ${rawUnit} (≈ ${Math.round(baseTotalGrams)} ג')`;
+      }
+      const gramsBadge = document.getElementById('estimated-grams-badge');
+      if (gramsBadge) {
+        gramsBadge.textContent = `≈ ${Math.round(totalGrams)} ג'`;
+      }
+
+      const displayUnit = (chosenNorm === baseNorm && qty === 1 && selectedFoodItem.unit) ? selectedFoodItem.unit : chosenNorm;
+      document.getElementById('meal-name').value = `${selectedFoodItem.name} (${qty} ${displayUnit})`;
       document.getElementById('meal-cal').value = Math.round(selectedFoodItem.cal * f);
       document.getElementById('meal-protein').value = (selectedFoodItem.p * f).toFixed(1);
       document.getElementById('meal-carbs').value = (selectedFoodItem.c * f).toFixed(1);
