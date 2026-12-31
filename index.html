@@ -53,7 +53,7 @@
         <div id="mascot-container" class="w-12 h-12 flex items-center justify-center animate-bounce-soft cursor-pointer" onclick="triggerMascotChat()"></div>
         <div>
           <h1 class="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
-            Fatוש <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white">PRO</span> <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200" id="app-version-badge">v1.1.2</span>
+            Fatוש <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white">PRO</span> <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200" id="app-version-badge">v1.1.3</span>
           </h1>
           <div class="flex items-center gap-1.5 text-xs text-slate-600 font-bold">
             <span id="active-user-label">משתמש</span> • <span id="stage-badge" class="text-emerald-600 font-extrabold">מתחטב</span>
@@ -354,7 +354,7 @@
         <div class="space-y-1.5 font-mono text-xs bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-800" dir="ltr">
           <div><b>Photo:</b> ?action=photo</div>
           <div><b>+1 Water:</b> ?action=water</div>
-          <div><b>Workout:</b> ?action=workout</div>
+          <div><b>Workout:</b> ?action=workout&amp;type=ריצה&amp;mins=35&amp;cal=320</div>
           <div><b>Weigh:</b> ?action=weigh</div>
           <div><b>Steps:</b> ?action=steps&amp;count=5000</div>
         </div>
@@ -652,8 +652,11 @@
       {"keys":["בננה","banana"],"label":"בננה","q":"גודל הבננה?","opts":[{"t":"קטנה","cal":85,"p":1,"c":22,"f":0.3,"fib":2.5},{"t":"בינונית","cal":105,"p":1.3,"c":27,"f":0.4,"fib":3}],"defaultIdx":1}
     ];
 
-    const SMART_MULTIPLIERS = [0.5, 1, 1.5, 2, 2.5, 3];
-    const getRealTodayKey = () => new Date().toISOString().split('T')[0];
+    const SMART_MULTIPLIERS = [0.5, 1, 1.5, 2, 2.5, 3 , 3.5 , 4 , 4.5 , 5];
+    const getRealTodayKey = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
     let activeDateKey = getRealTodayKey();
     const getTodayKey = () => activeDateKey;
     const createEmptyUser = (id, name, pin = "") => ({
@@ -1677,7 +1680,7 @@
       const btn = e && e.currentTarget;
       if (btn) btn.style.transform = 'rotate(360deg)';
       setMascotMessage('מרענן וטוען את הגרסה העדכנית ביותר... 🔄');
-      const url = new URL(window.location.href);
+      const url = new URL(window.location.origin + window.location.pathname);
       url.searchParams.set('r', Date.now());
       window.location.replace(url.toString());
     }
@@ -1709,18 +1712,33 @@
 
     renderToday();
     checkAutoBackup();
-    const action = new URLSearchParams(window.location.search).get('action');
-    if (action === 'photo') setTimeout(openCameraMeal, 300);
-    if (action === 'water') addWater();
-    if (action === 'workout') openModal('workout-modal');
-    if (action === 'weigh') openModal('weigh-modal');
-    if (action === 'steps') {
-      const cnt = parseInt(new URLSearchParams(window.location.search).get('count') || '0', 10);
-      if (cnt > 0) {
-        ensureDay(getTodayKey()).steps = cnt;
-        saveStore(); renderToday();
-        setMascotMessage(`סונכרנו ${cnt.toLocaleString('he-IL')} צעדים מאייפון! 👟`);
-      } else { promptStepsEdit(); }
+const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    if (action) {
+      if (action === 'photo') setTimeout(openCameraMeal, 300);
+      if (action === 'water') addWater();
+      if (action === 'workout') {
+        const wType = (params.get('type') || '').trim();
+        const wMins = parseInt(params.get('mins') || '0', 10);
+        const wCal = parseInt(params.get('cal') || '0', 10);
+        if (wType && (wMins > 0 || wCal > 0)) {
+          ensureDay(getTodayKey()).workouts.push({ type: wType, mins: Math.max(0, wMins), cal: Math.max(0, wCal) });
+          saveStore(); renderToday();
+          setMascotMessage(`סונכרן אימון "${wType}" (${wCal} קק"ל)! 🏃`);
+        } else {
+          openModal('workout-modal');
+        }
+      }
+      if (action === 'weigh') openModal('weigh-modal');
+      if (action === 'steps') {
+        const cnt = parseInt(params.get('count') || '0', 10);
+        if (cnt > 0) {
+          ensureDay(getTodayKey()).steps = cnt;
+          saveStore(); renderToday();
+          setMascotMessage(`סונכרנו ${cnt.toLocaleString('he-IL')} צעדים מאייפון! 👟`);
+        } else { promptStepsEdit(); }
+      }
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
   </script>
 </body>
