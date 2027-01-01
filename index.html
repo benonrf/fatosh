@@ -190,19 +190,20 @@
       </section>
 
       <!-- Steps Counter Card -->
-      <section class="pro-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-2xl">👟</div>
-          <div>
-            <div class="text-xs font-extrabold text-slate-600">מונה צעדים יומי</div>
-            <div class="text-base font-black text-slate-900"><span id="steps-count-display">0</span> <span class="text-xs font-bold text-slate-400">/ <span id="steps-goal-display">10,000</span></span></div>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="addStepsQuick(1000)" class="text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-2.5 rounded-xl active:scale-95 transition">+1,000</button>
-          <button type="button" onclick="promptStepsEdit()" class="text-xs font-extrabold bg-slate-100 text-slate-800 px-3 py-2.5 rounded-xl active:scale-95 transition border border-slate-200">עדכן</button>
-        </div>
-      </section>
+            <section class="pro-card rounded-2xl p-4 text-center space-y-2">
+              <div class="flex items-center justify-center gap-2">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-xl">👟</div>
+                <div class="text-xs font-extrabold text-slate-500">מונה צעדים יומי</div>
+              </div>
+              <div class="text-3xl font-black text-slate-900 tracking-tight">
+                <span id="steps-count-display">0</span>
+                <span class="text-sm font-bold text-slate-400">/ <span id="steps-goal-display">10,000</span></span>
+              </div>
+              <div class="w-4/5 mx-auto h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="steps-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="text-[11px] font-bold text-emerald-600">מסונכרן אוטומטית מ-Apple Health</div>
+            </section>
 
       <section class="pro-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -795,6 +796,10 @@
       document.getElementById('cal-remaining').textContent = Math.abs(Math.round(rem));
       document.getElementById('cal-remaining-label').textContent = rem >= 0 ? 'נשארו' : 'חריגה';
       document.getElementById('water-count').textContent = day.water;
+      const stepsVal = Number(day.steps) || 0;
+      const stepsGoal = Number(document.getElementById('steps-goal-display')?.textContent.replace(/,/g, '')) || 10000;
+      const stepsBar = document.getElementById('steps-progress-bar');
+      if (stepsBar) stepsBar.style.width = `${Math.min(100, Math.round((stepsVal / stepsGoal) * 100))}%`;
       const stepsEl = document.getElementById('steps-count-display');
       if (stepsEl) stepsEl.textContent = (day.steps || 0).toLocaleString('he-IL');
       const ring = document.getElementById('cal-ring');
@@ -1749,6 +1754,52 @@ const params = new URLSearchParams(window.location.search);
       }
       window.history.replaceState({}, document.title, window.location.pathname);
     }
+      // --- סנכרון אוטומטי מ-Apple HealthKit (Capacitor) ---// --- סנכרון אוטומטי מ-Apple HealthKit (פלאגין Swift מקומי) ---
+      async function syncFromHealthKit() {
+        const HealthKit = window.Capacitor?.Plugins?.HealthKit;
+        if (!HealthKit || typeof HealthKit.syncToday !== 'function') {
+          console.log('HealthKit native plugin not registered yet.');
+          return;
+        }
+
+        try {
+          const res = await HealthKit.syncToday();
+          console.log('HealthKit sync result:', res);
+
+          const dayData = ensureDay(getTodayKey());
+          if (typeof res.steps === 'number' && res.steps > 0) {
+            dayData.steps = res.steps;
+          }
+
+          if (Array.isArray(res.workouts)) {
+            if (!Array.isArray(dayData.workouts)) dayData.workouts = [];
+            res.workouts.forEach(w => {
+              if (dayData.workouts.some(existing => existing.hkId === w.hkId)) return;
+              if (w.mins > 0 || w.cal > 0) {
+                dayData.workouts.push({
+                  hkId: w.hkId,
+                  type: w.type || 'אימון',
+                  mins: w.mins || 0,
+                  cal: w.cal || 0
+                });
+              }
+            });
+          }
+
+          localStorage.setItem('fatosh_pro_store', JSON.stringify(store));
+          if (typeof render === 'function') render();
+        } catch (err) {
+          console.warn('HealthKit sync error:', err?.message || JSON.stringify(err));
+        }
+      }
+
+      // הרצה אוטומטית בעליית האפליקציה ובכל חזרה אליה מהרקע
+      document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(syncFromHealthKit, 800);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncFromHealthKit();
+      });
   </script>
 </body>
 </html>
